@@ -2,9 +2,9 @@
 
 > Agentic RAG for evidence-grounded CV adaptation.
 
-**Status:** Under active development. Phase 1 is in progress; all later phases are pending.
+**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is the pending next phase.
 
-The repository currently contains Phase 1 scaffolding and configuration. The AI capabilities described below are the target design and are not implemented yet.
+Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below are the target design and are not implemented yet.
 
 ## Project overview
 
@@ -150,11 +150,11 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 
 ## Development roadmap
 
-Phase 1 is in progress. Phases 2–15 are pending.
+Phase 1 is completed. Phase 2 — LLM Evaluation is the next development phase; Phases 2–15 are pending.
 
 | Phase | Name | Status |
 |---:|---|---|
-| 1 | Project initialization | In progress |
+| 1 | Project initialization | Completed |
 | 2 | LLM evaluation | Pending |
 | 3 | Embedding model evaluation | Pending |
 | 4 | Vector database evaluation | Pending |
@@ -234,6 +234,9 @@ The `.env` file is ignored by Git. Leave placeholder values empty until a provid
 - `.env.example` created.
 - `AGENTS.md` created with project-specific development guidelines for AI coding assistants.
 - This README created.
+- Initial Git commit `ec9a786` created and pushed to GitHub.
+- Successful GitHub publication verified.
+- Published repository structure verified; local working tree clean and `main` synchronized with `origin/main`.
 
 ### Not yet implemented
 
@@ -244,4 +247,4 @@ The `.env` file is ignored by Git. Leave placeholder values empty until a provid
 - FastAPI backend and React frontend.
 - Deployment.
 
-CareerAlign AI remains under active development. Phase 1 is in progress until the initial Git commit and push are completed, and no AI functionality should be assumed available yet.
+CareerAlign AI remains under active development. Phase 1 is completed, Phase 2 — LLM Evaluation is next, and no AI functionality should be assumed available yet.
