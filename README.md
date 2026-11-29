@@ -2,7 +2,7 @@
 
 > Agentic RAG for evidence-grounded CV adaptation.
 
-**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is the pending next phase.
+**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is in progress; Phases 3–15 are pending.
 
 Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below are the target design and are not implemented yet.
 
@@ -117,6 +117,20 @@ The following practices will guide implementation as code is introduced in later
 
 Quality tooling, including Pytest, Ruff, mypy, ESLint, Prettier, and GitHub Actions, will be introduced incrementally during the appropriate development phases. None of these tools have been installed or configured for the project yet.
 
+## Collaborative development workflow
+
+Development follows GitHub Flow on dedicated task branches; changes are not committed or pushed directly to `main`. Branch protection is configured for `main`, so completed work must be submitted through a Pull Request with mandatory review before merging.
+
+Use these branch prefixes:
+
+- `feature/` for new functionality.
+- `experiment/` for evaluation and benchmarking work.
+- `fix/` for bug fixes.
+- `docs/` for documentation changes.
+- `chore/` for maintenance tasks.
+
+Mentor review is required before merging. The developer reviews and approves changes before submission; the mentor reviews the Pull Request, and feedback must be addressed with renewed approval when required. All review conversations must be resolved before a squash merge. Branch protection rules must not be bypassed.
+
 ## Current repository structure
 
 Structure shown after this README is added; `.git` and `.venv` are excluded.
@@ -150,12 +164,12 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 
 ## Development roadmap
 
-Phase 1 is completed. Phase 2 — LLM Evaluation is the next development phase; Phases 2–15 are pending.
+Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phases 3–15 are pending.
 
 | Phase | Name | Status |
 |---:|---|---|
 | 1 | Project initialization | Completed |
-| 2 | LLM evaluation | Pending |
+| 2 | LLM evaluation | In progress |
 | 3 | Embedding model evaluation | Pending |
 | 4 | Vector database evaluation | Pending |
 | 5 | LangGraph fundamentals | Pending |
@@ -247,4 +261,4 @@ The `.env` file is ignored by Git. Leave placeholder values empty until a provid
 - FastAPI backend and React frontend.
 - Deployment.
 
-CareerAlign AI remains under active development. Phase 1 is completed, Phase 2 — LLM Evaluation is next, and no AI functionality should be assumed available yet.
+CareerAlign AI remains under active development. Phase 1 is completed, Phase 2 — LLM Evaluation is in progress, and no AI functionality should be assumed available yet.

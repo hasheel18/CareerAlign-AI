@@ -36,6 +36,21 @@ Instructions for AI coding assistants contributing to CareerAlign AI.
 - Never stage, commit, push, change branches, modify Git remotes, or run destructive Git operations without explicit approval.
 - Use Conventional Commits when proposing commit messages; review changes before proposing a commit.
 
+## GitHub Flow and collaboration
+
+- Follow GitHub Flow for all development work.
+- Never commit or push changes directly to `main`.
+- Perform development on dedicated task branches.
+- Use appropriate branch prefixes: `feature/`, `experiment/`, `fix/`, `docs/`, and `chore/`.
+- Verify the current branch before modifying files.
+- Obtain explicit developer approval before staging, committing, or pushing.
+- Submit completed changes through Pull Requests.
+- Request mentor review before merging.
+- Address review feedback and obtain renewed approval when required.
+- Resolve review conversations before merging.
+- Use squash merging.
+- Never bypass branch protection rules.
+
 ## Engineering principles
 
 - Apply SOLID pragmatically:
