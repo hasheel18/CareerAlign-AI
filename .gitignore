@@ -1,0 +1,108 @@
+# =============================================================================
+# CareerAlign AI — Git ignore rules
+# =============================================================================
+
+# Python virtual environments
+.venv/
+venv/
+.virtualenvs/
+
+# Python bytecode, caches, and packaging scratch
+__pycache__/
+*.py[cod]
+*$py.class
+.mypy_cache/
+.ruff_cache/
+.pytype/
+.eggs/
+*.egg-info/
+
+# Environment files with credentials
+# Keep the tracked template; ignore real/local env files.
+.env
+.env.*
+!/.env.example
+
+# Node.js dependencies and frontend build outputs
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.vite/
+frontend/coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Python testing and coverage artifacts
+.pytest_cache/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Jupyter Notebook checkpoints (notebooks themselves stay tracked)
+.ipynb_checkpoints/
+
+# Generated runtime data
+/runtime/
+
+# Local vector database storage (benchmark scratch data only)
+.vector_db/
+local_vector_db/
+chroma_db/
+qdrant_storage/
+faiss_index/
+weaviate_data/
+milvus_data/
+
+# Downloaded model caches
+.model_cache/
+model_cache/
+hf_cache/
+.huggingface/
+downloaded_models/
+**/.cache/models/
+**/.cache/huggingface/
+
+# Temporary files and application logs
+*.log
+logs/
+*.tmp
+*.temp
+*.pid
+*.sock
+~$*
+
+# Private CV uploads and generated CV exports
+private_cvs/
+private_cv_data/
+cv_uploads/
+**/uploads/cvs/
+backend/uploads/
+generated_cvs/
+cv_exports/
+**/exports/cvs/
+**/output/cvs/
+
+# Operating system artifacts
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Local IDE/editor artifacts
+.idea/
+.vscode/
+*.code-workspace
+*.suo
+*.user
+*.swp
+*.swo
+
+# Explicitly keep Git placeholders
+!.gitkeep
