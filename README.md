@@ -4,7 +4,7 @@
 
 **Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is in progress; Phases 3–15 are pending.
 
-Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below are the target design and are not implemented yet.
+Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below are the target design and are not implemented yet. The Phase 2 API access and dependency configuration milestone is completed and reviewed; Phase 2 — LLM Evaluation remains in progress.
 
 ## Project overview
 
@@ -87,11 +87,11 @@ Successful verification permits CV export. Unresolved unsupported claims require
 - Frontend: **React**, **Vite**, **Tailwind CSS**
 - Evaluation: **Ragas**, **Pytest**
 
-These choices are selected as the project's working stack, but dependency manifests are not present yet and no application code has been implemented.
+These choices are selected as the project's working stack. A pinned dependency manifest (`requirements.txt`) records the reviewed Phase 2 environment; application code has not been implemented yet.
 
 ### Under evaluation
 
-- **LLM provider and model** — Google Gemini and Groq are provisional benchmarking candidates only.
+- **LLM provider and model** — Google Gemini and Groq are evaluation candidates only; see [Phase 2 API configuration](#phase-2-api-configuration) for approved model IDs and project-specific rate-limit observations.
 - **Embedding model** — to be selected after embedding evaluation.
 - **Vector database** — to be selected after vector database evaluation.
 
@@ -100,6 +100,53 @@ These selections will be justified through the experiments in `experiments/llm_e
 ### Hosting
 
 **To be determined.**
+
+## Phase 2 API configuration
+
+The Phase 2 API access and dependency configuration milestone is completed and reviewed. This work verifies provider access only; Phase 2 remains in progress and no final production LLM has been selected. The next milestone is synthetic evaluation dataset design.
+
+### Approved evaluation candidates
+
+| Candidate | Provider | Model ID | Observed RPM | Observed TPM | Observed RPD |
+|---|---|---:|---:|---:|---:|
+| Gemini 3.5 Flash-Lite | Google | `gemini-3.5-flash-lite` | 15 | 250000 | 500 |
+| GPT-OSS 120B | Groq | `openai/gpt-oss-120b` | 30 | 8000 | 1000 |
+| GPT-OSS 20B | Groq | `openai/gpt-oss-20b` | 30 | 8000 | 1000 |
+
+The values above are **project-specific observations** for this project's free-tier setup, not permanent provider guarantees. Verify current provider documentation and project quotas before changing test volume.
+
+### Initial connectivity results
+
+| Candidate | Result | Latency | Token usage |
+|---|---:|---:|---:|
+| Gemini 3.5 Flash-Lite | OK | 1.515 s | 7 total tokens |
+| GPT-OSS 120B | OK | 0.727 s | 137 total tokens |
+| GPT-OSS 20B | OK | 0.382 s | 117 total tokens |
+
+These are **initial API connectivity checks**, not formal benchmark results. They confirm basic request/response access only and do not justify final model selection.
+
+### Gemini 3.8 Flash deferral
+
+`gemini-3.8-flash` is temporarily deferred. Four programmatic connectivity attempts failed with HTTP 503 or 504, while manual AI Studio tests succeeded and the project's free-tier quota appeared available. The exact root cause remains unresolved. Detailed findings are recorded in `docs/investigations/gemini_connectivity_investigation.md`.
+
+### Preserved evaluation methodology
+
+Phase 2 LLM evaluation is a candidate-model comparison only. The approved criteria and weights are:
+
+| Criterion | Weight |
+|---|---:|
+| Reasoning | 15% |
+| Instruction following | 10% |
+| Structured output | 10% |
+| Tool calling | 20% |
+| Grounding | 20% |
+| Claim verification | 15% |
+| Latency | 5% |
+| Reliability | 5% |
+
+The design remains: 60 synthetic test cases per model; 10 cases for each of the six quality evaluation categories; three repetitions per test case; 180 test executions per model; and 540 planned test executions across the three approved candidates. Actual API request counts may be higher because of tool interactions and retries. Consistent test inputs and scoring methodology must be used, provider-specific sampling and reasoning settings must be documented, and free-tier eligibility is mandatory. No benchmark results are available yet, and no final production LLM has been selected.
+
+Comparison of **LLM-only**, **traditional RAG**, and **Agentic RAG** approaches belongs to the later Agentic RAG evaluation phase, not this Phase 2 LLM evaluation.
 
 ## Software engineering practices
 
@@ -115,7 +162,7 @@ The following practices will guide implementation as code is introduced in later
 - Architecture Decision Records for significant technology and architecture decisions when authorized.
 - Supervised AI-assisted development with plans, explanations, and developer approval before implementation.
 
-Quality tooling, including Pytest, Ruff, mypy, ESLint, Prettier, and GitHub Actions, will be introduced incrementally during the appropriate development phases. None of these tools have been installed or configured for the project yet.
+Pytest is installed in the pinned Phase 2 environment, but the formal test suite has not been implemented yet. Ruff, mypy, ESLint, Prettier, and GitHub Actions remain planned and have not been installed or configured for the project yet.
 
 ## Collaborative development workflow
 
@@ -141,6 +188,7 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 ├── .gitignore
 ├── AGENTS.md
 ├── README.md
+├── requirements.txt
 ├── backend/
 │   ├── agents/.gitkeep
 │   ├── api/.gitkeep
@@ -149,14 +197,19 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 │   ├── services/.gitkeep
 │   ├── tools/.gitkeep
 │   └── workflows/.gitkeep
-├── docs/.gitkeep
+├── docs/
+│   ├── .gitkeep
+│   └── investigations/
+│       └── gemini_connectivity_investigation.md
 ├── evaluation/
 │   ├── datasets/.gitkeep
 │   ├── metrics/.gitkeep
 │   └── results/.gitkeep
 ├── experiments/
 │   ├── embedding_evaluation/.gitkeep
-│   ├── llm_evaluation/.gitkeep
+│   ├── llm_evaluation/
+│   │   ├── .gitkeep
+│   │   └── check_connectivity.py
 │   └── vector_db_evaluation/.gitkeep
 ├── frontend/.gitkeep
 └── tests/.gitkeep
@@ -164,7 +217,7 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 
 ## Development roadmap
 
-Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phases 3–15 are pending.
+Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phases 3–15 are pending. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the next milestone is synthetic evaluation dataset design.
 
 | Phase | Name | Status |
 |---:|---|---|
@@ -188,7 +241,7 @@ Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phases 3–15 a
 
 The `.venv` directory exists in the current local workspace but is excluded from GitHub. After cloning the repository, create your own virtual environment.
 
-Python 3.13.5 is currently used for local development, but final dependency compatibility has not yet been validated. Dependency installation instructions will be added incrementally as dependencies are selected and introduced during subsequent development phases.
+Python 3.13.5 has passed local compatibility checks for the current pinned Phase 2 dependencies, while compatibility with future dependencies remains provisional. The pinned Phase 2 dependency set is recorded in `requirements.txt` and has been reviewed.
 
 ### Windows PowerShell
 
@@ -214,6 +267,24 @@ python --version
 
 Use `python3.13 -m venv .venv` if Python 3.13 is installed under that command name.
 
+### Dependencies
+
+After activating the virtual environment, install the pinned dependencies recorded in `requirements.txt`.
+
+#### Windows PowerShell
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+#### macOS/Linux
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+`requirements.txt` reflects the reviewed installed Phase 2 environment. Do not add or upgrade dependencies without explicit approval.
+
 ### Local environment variables
 
 Copy the template only into a private local file:
@@ -227,6 +298,24 @@ cp .env.example .env
 ```
 
 The `.env` file is ignored by Git. Leave placeholder values empty until a provider is actually used for benchmarking, and never commit real credentials.
+
+Before running the connectivity check, populate both required API key variables in the private `.env` file: `GOOGLE_API_KEY` for Google and `GROQ_API_KEY` for Groq. The script validates only whether these variables are present; it does not display credential values or raw provider exceptions.
+
+### LLM connectivity check
+
+Run the connectivity check from the repository root after activating the virtual environment:
+
+```powershell
+python experiments\llm_evaluation\check_connectivity.py
+```
+
+```bash
+python experiments/llm_evaluation/check_connectivity.py
+```
+
+The script checks each configured model once and prints JSON results. Missing credentials cause an early failure, and any failed connectivity check results in exit code `1`.
+
+Running this script makes external LLM API requests. Use it only with explicit approval, and do not treat its output as a formal benchmark result.
 
 ## Privacy and security considerations
 
@@ -250,15 +339,24 @@ The `.env` file is ignored by Git. Leave placeholder values empty until a provid
 - This README created.
 - Initial Git commit `ec9a786` created and pushed to GitHub.
 - Successful GitHub publication verified.
-- Published repository structure verified; local working tree clean and `main` synchronized with `origin/main`.
+- During Phase 1, the published repository structure was verified; the working tree was clean and `main` was synchronized with `origin/main` at that time.
+
+### Completed milestone: API access and dependency configuration
+
+- Phase 2 API access and dependency configuration implemented and reviewed for the three approved evaluation candidates.
+- Pinned installed dependencies recorded in `requirements.txt`.
+- Secure local API-key configuration documented through `.env` and `.env.example`.
+- Initial connectivity results recorded for Gemini 3.5 Flash-Lite, GPT-OSS 120B, and GPT-OSS 20B; these are not benchmark results.
+- Gemini 3.8 Flash temporarily deferred pending further investigation.
 
 ### Not yet implemented
 
 - All research, retrieval, adaptation, verification, and agent orchestration functionality.
-- LLM, embedding model, and vector database selection.
-- Benchmark results and evaluation reports.
+- Formal LLM benchmark framework, results, and evaluation reports.
+- Final LLM, embedding model, and vector database selection.
+- Formal Pytest test suite and remaining planned quality tooling; Pytest itself is installed.
 - Verified CV export.
 - FastAPI backend and React frontend.
 - Deployment.
 
-CareerAlign AI remains under active development. Phase 1 is completed, Phase 2 — LLM Evaluation is in progress, and no AI functionality should be assumed available yet.
+CareerAlign AI remains under active development. Phase 1 is completed, Phase 2 — LLM Evaluation is in progress, and no AI functionality should be assumed available yet. No final production LLM has been selected.
