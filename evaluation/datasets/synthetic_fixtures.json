@@ -1,0 +1,134 @@
+{
+  "fixtures": [
+    {
+      "id": "cv-001",
+      "type": "cv",
+      "provenance": "synthetic",
+      "content": {
+        "summary": "Synthetic candidate with backend service experience in Python and relational databases.",
+        "skills": ["Python", "FastAPI", "PostgreSQL", "pytest", "Docker"],
+        "experience": [
+          {
+            "role": "Backend Engineer",
+            "evidence": "Built Python REST services with FastAPI and PostgreSQL and wrote pytest suites for endpoints."
+          },
+          {
+            "role": "Junior Developer",
+            "evidence": "Maintained internal scripts and containerized services with Docker."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cv-002",
+      "type": "cv",
+      "provenance": "synthetic",
+      "content": {
+        "summary": "Synthetic candidate focused on data analysis and reporting.",
+        "skills": ["Python", "pandas", "SQL", "matplotlib", "dashboards"],
+        "experience": [
+          {
+            "role": "Data Analyst",
+            "evidence": "Created recurring dashboards with pandas and matplotlib and queried relational data with SQL."
+          },
+          {
+            "role": "Reporting Assistant",
+            "evidence": "Validated spreadsheets and documented metric definitions for internal reports."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cv-003",
+      "type": "cv",
+      "provenance": "synthetic",
+      "content": {
+        "summary": "Synthetic candidate with machine learning implementation and evaluation experience.",
+        "skills": ["Python", "pandas", "model evaluation", "feature engineering", "experiment tracking"],
+        "experience": [
+          {
+            "role": "Machine Learning Engineer",
+            "evidence": "Trained and evaluated Python models, tracked experiments, and prepared features with pandas."
+          },
+          {
+            "role": "Research Assistant",
+            "evidence": "Compared baseline models and documented evaluation results for internal review."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cv-004",
+      "type": "cv",
+      "provenance": "synthetic",
+      "content": {
+        "summary": "Synthetic candidate with frontend interface experience and accessibility focus.",
+        "skills": ["JavaScript", "React", "Vite", "Tailwind CSS", "accessibility"],
+        "experience": [
+          {
+            "role": "Frontend Developer",
+            "evidence": "Built React interfaces with Vite and Tailwind CSS and improved keyboard accessibility."
+          },
+          {
+            "role": "UI Contributor",
+            "evidence": "Reviewed components for readable labels and consistent focus states."
+          }
+        ]
+      }
+    },
+    {
+      "id": "jd-001",
+      "type": "job_description",
+      "provenance": "synthetic",
+      "content": {
+        "title": "Backend Python Engineer",
+        "requirements": ["Python", "FastAPI", "PostgreSQL", "Docker", "testing"]
+      }
+    },
+    {
+      "id": "jd-002",
+      "type": "job_description",
+      "provenance": "synthetic",
+      "content": {
+        "title": "Data Analyst",
+        "requirements": ["SQL", "pandas", "matplotlib", "dashboard reporting"]
+      }
+    },
+    {
+      "id": "jd-003",
+      "type": "job_description",
+      "provenance": "synthetic",
+      "content": {
+        "title": "Machine Learning Engineer",
+        "requirements": ["Python", "model evaluation", "feature engineering", "experiment tracking"]
+      }
+    },
+    {
+      "id": "jd-004",
+      "type": "job_description",
+      "provenance": "synthetic",
+      "content": {
+        "title": "Frontend Engineer",
+        "requirements": ["React", "Vite", "Tailwind CSS", "accessibility"]
+      }
+    },
+    {
+      "id": "jd-005",
+      "type": "job_description",
+      "provenance": "synthetic",
+      "content": {
+        "title": "Cloud Platform Engineer",
+        "requirements": ["cloud infrastructure", "orchestration", "infrastructure as code"]
+      }
+    },
+    {
+      "id": "jd-006",
+      "type": "job_description",
+      "provenance": "synthetic",
+      "content": {
+        "title": "Security Operations Analyst",
+        "requirements": ["security monitoring", "incident response", "security event analysis"]
+      }
+    }
+  ]
+}
