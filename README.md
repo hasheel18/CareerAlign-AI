@@ -87,7 +87,7 @@ Successful verification permits CV export. Unresolved unsupported claims require
 - Frontend: **React**, **Vite**, **Tailwind CSS**
 - Evaluation: **Ragas**, **Pytest**
 
-These choices are selected as the project's working stack. A pinned dependency manifest (`requirements.txt`) records the reviewed Phase 2 environment; application code has not been implemented yet.
+These choices are selected as the project's working stack. Project dependencies are managed using `uv` through `pyproject.toml` and `uv.lock`. Application code has not been implemented yet.
 
 ### Under evaluation
 
@@ -188,7 +188,8 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 ├── .gitignore
 ├── AGENTS.md
 ├── README.md
-├── requirements.txt
+├── pyproject.toml
+├── uv.lock
 ├── backend/
 │   ├── agents/.gitkeep
 │   ├── api/.gitkeep
@@ -239,51 +240,35 @@ Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phases 3–15 a
 
 ## Getting started
 
-The `.venv` directory exists in the current local workspace but is excluded from GitHub. After cloning the repository, create your own virtual environment.
+The `.venv` directory exists in the current local workspace but is excluded from GitHub. It is created and managed by `uv`; do not create it manually or install packages with `pip`.
 
-Python 3.13.5 has passed local compatibility checks for the current pinned Phase 2 dependencies, while compatibility with future dependencies remains provisional. The pinned Phase 2 dependency set is recorded in `requirements.txt` and has been reviewed.
+Python 3.13.5 has passed local compatibility checks for the Phase 2 environment. `pyproject.toml` declares the direct dependencies and requires Python 3.13 (`>=3.13,<3.14`); Python 3.14 is not yet supported or validated. `uv.lock` records the exact resolved versions.
+
+Clone the repository:
 
 ### Windows PowerShell
 
 ```powershell
 git clone https://github.com/hasheel18/CareerAlign-AI.git
 cd CareerAlign-AI
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python --version
 ```
-
-If multiple Python versions are installed and the Python launcher is available, use `py -3.13 -m venv .venv` to select Python 3.13 explicitly.
 
 ### macOS/Linux
 
 ```bash
 git clone https://github.com/hasheel18/CareerAlign-AI.git
 cd CareerAlign-AI
-python3 -m venv .venv
-source .venv/bin/activate
-python --version
 ```
-
-Use `python3.13 -m venv .venv` if Python 3.13 is installed under that command name.
 
 ### Dependencies
 
-After activating the virtual environment, install the pinned dependencies recorded in `requirements.txt`.
-
-#### Windows PowerShell
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-#### macOS/Linux
+Install the environment from the committed lockfile:
 
 ```bash
-python3 -m pip install -r requirements.txt
+uv sync --locked
 ```
 
-`requirements.txt` reflects the reviewed installed Phase 2 environment. Do not add or upgrade dependencies without explicit approval.
+The same command works on Windows PowerShell and macOS/Linux; `uv` selects a compatible Python 3.13 interpreter and creates `.venv` if needed. Direct dependencies are declared in `pyproject.toml`; resolved versions are recorded in `uv.lock`. Do not add, remove, or upgrade dependencies without explicit approval. Use `uv add` and `uv remove` for dependency changes and commit the updated lockfile with `pyproject.toml`.
 
 ### Local environment variables
 
@@ -303,14 +288,10 @@ Before running the connectivity check, populate both required API key variables 
 
 ### LLM connectivity check
 
-Run the connectivity check from the repository root after activating the virtual environment:
-
-```powershell
-python experiments\llm_evaluation\check_connectivity.py
-```
+Run the connectivity check from the repository root through the uv-managed environment:
 
 ```bash
-python experiments/llm_evaluation/check_connectivity.py
+uv run python experiments/llm_evaluation/check_connectivity.py
 ```
 
 The script checks each configured model once and prints JSON results. Missing credentials cause an early failure, and any failed connectivity check results in exit code `1`.
@@ -344,7 +325,7 @@ Running this script makes external LLM API requests. Use it only with explicit a
 ### Completed milestone: API access and dependency configuration
 
 - Phase 2 API access and dependency configuration implemented and reviewed for the three approved evaluation candidates.
-- Pinned installed dependencies recorded in `requirements.txt`.
+- Direct dependencies declared in `pyproject.toml`; exact resolved versions recorded in `uv.lock`.
 - Secure local API-key configuration documented through `.env` and `.env.example`.
 - Initial connectivity results recorded for Gemini 3.5 Flash-Lite, GPT-OSS 120B, and GPT-OSS 20B; these are not benchmark results.
 - Gemini 3.8 Flash temporarily deferred pending further investigation.
