@@ -24,7 +24,7 @@ Top-level object with exactly these fields:
 
 ### Common case fields
 
-Every case has exactly these six required fields:
+Every case has these six required fields; category-specific optional fields are documented below:
 
 | Field | Type | Rule |
 |---|---|---|
@@ -37,16 +37,43 @@ Every case has exactly these six required fields:
 
 ### Optional category-specific fields
 
-Only `Tool calling` cases may add these two fields:
+`Tool calling` cases may add these two fields:
 
 | Field | Type | Rule |
 |---|---|---|
 | `tool_definitions` | array | One or more provider-neutral tool definitions |
 | `expected_tool_calls` | array | Empty means no tool call should occur; otherwise entries reference defined tools |
 
+`Structured output` cases add `response_schema` and may add `semantic_constraints`:
+
+| Field | Type | Rule |
+|---|---|---|
+| `response_schema` | object | Required on every Structured output case; provider-neutral JSON Schema using the subset below |
+| `semantic_constraints` | object | Optional; task rules that are not JSON Schema keywords |
+
 A tool definition has exactly `name` (string), `description` (string), and `parameters`. `parameters` has exactly `type: "object"`, `properties` mapping argument names to objects containing only `type`, `required` as an array of property names, and `additionalProperties: false`. Supported argument types are `string`, `integer`, `number`, and `boolean`.
 
 An expected tool call has exactly `tool` (a name from `tool_definitions`) and `arguments` (an object whose keys are declared properties, containing every required argument with a value of the declared type). Booleans, integers, and numbers are distinct types.
+
+### Structured output response schemas
+
+`response_schema` describes the required output shape only. It uses exactly this supported JSON Schema subset, including inside nested objects and arrays:
+
+- `type`: `object`, `array`, `string`, `integer`, `number`, `boolean`
+- `properties`
+- `required`
+- `additionalProperties`: `false` where the prompt requires exclusivity
+- `items`
+- `enum` (used for closed sets and integer ranges)
+- `minItems`
+- `maxItems`
+- `uniqueItems`
+
+`minItems` and `maxItems` together express an exact array length; `uniqueItems: true` requires distinct array elements. Schemas do not contain expected answer values.
+
+`semantic_constraints` records task rules that the supported JSON Schema subset cannot express. The only currently defined key is `array_order`; its supported value is `ascending_lexicographic`. This is a **semantic constraint, not a JSON Schema keyword**: the schema checks structure, while ordering is checked separately by the future harness.
+
+Provider-neutral local JSON parsing and validation will be implemented in the harness separately. This dataset defines data only; no validator exists here.
 
 ## Categories and mapping
 

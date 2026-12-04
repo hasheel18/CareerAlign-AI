@@ -33,7 +33,27 @@ COMMON_FIELDS = {
     "provenance",
 }
 TOOL_FIELDS = {"tool_definitions", "expected_tool_calls"}
+STRUCTURED_FIELDS = {"response_schema", "semantic_constraints"}
 ALLOWED_PARAMETER_TYPES = {"string", "integer", "number", "boolean"}
+ALLOWED_SCHEMA_TYPES = {
+    "object",
+    "array",
+    "string",
+    "integer",
+    "number",
+    "boolean",
+}
+ALLOWED_SCHEMA_KEYWORDS = {
+    "type",
+    "properties",
+    "required",
+    "additionalProperties",
+    "items",
+    "enum",
+    "minItems",
+    "maxItems",
+    "uniqueItems",
+}
 
 ID_PATTERN = re.compile(r"^P2-[A-Z-]+-\d{3}$")
 FIXTURE_ID_PATTERN = re.compile(r"^(cv|jd)-\d{3}$")
@@ -76,6 +96,73 @@ def _iter_strings(value: Any) -> Iterator[str]:
     elif isinstance(value, list):
         for item in value:
             yield from _iter_strings(item)
+
+
+def _schema_keywords(schema: dict[str, Any]) -> set[str]:
+    """Collect keywords recursively from a response schema."""
+    keywords = set(schema)
+    properties = schema.get("properties")
+    if isinstance(properties, dict):
+        for spec in properties.values():
+            if isinstance(spec, dict):
+                keywords |= _schema_keywords(spec)
+    items = schema.get("items")
+    if isinstance(items, dict):
+        keywords |= _schema_keywords(items)
+    return keywords
+
+
+def _validate_schema(schema: dict[str, Any], path: str = "response_schema") -> None:
+    """Recursively validate a schema definition against the approved subset."""
+    assert isinstance(schema, dict), path
+    assert _schema_keywords(schema).issubset(ALLOWED_SCHEMA_KEYWORDS), path
+
+    schema_type = schema.get("type")
+    assert schema_type in ALLOWED_SCHEMA_TYPES, path
+
+    if schema_type != "object":
+        assert "properties" not in schema, path
+        assert "required" not in schema, path
+        assert "additionalProperties" not in schema, path
+
+    if schema_type != "array":
+        assert "items" not in schema, path
+        assert "minItems" not in schema, path
+        assert "maxItems" not in schema, path
+        assert "uniqueItems" not in schema, path
+
+    properties = schema.get("properties")
+    if properties is not None:
+        assert isinstance(properties, dict) and properties, path
+        for name, spec in properties.items():
+            assert _non_empty_string(name), path
+            _validate_schema(spec, f"{path}.properties.{name}")
+
+    if "required" in schema:
+        assert isinstance(properties, dict), path
+        required = schema["required"]
+        assert isinstance(required, list), path
+        assert all(_non_empty_string(name) for name in required), path
+        assert len(set(required)) == len(required), path
+        assert set(required).issubset(properties), path
+
+    if "additionalProperties" in schema:
+        assert schema["additionalProperties"] is False, path
+
+    if "items" in schema:
+        _validate_schema(schema["items"], f"{path}.items")
+
+    for keyword in ("minItems", "maxItems"):
+        if keyword in schema:
+            assert _is_int(schema[keyword]) and schema[keyword] >= 0, path
+    if "minItems" in schema and "maxItems" in schema:
+        assert schema["minItems"] <= schema["maxItems"], path
+
+    if "uniqueItems" in schema:
+        assert _is_bool(schema["uniqueItems"]), path
+
+    if "enum" in schema:
+        assert isinstance(schema["enum"], list) and schema["enum"], path
 
 
 @pytest.fixture(scope="module")
@@ -137,9 +224,12 @@ def test_common_fields_and_types(dataset: dict[str, Any]) -> None:
         assert case["provenance"] == "synthetic"
 
         extra_fields = set(case) - COMMON_FIELDS
-        assert extra_fields.issubset(TOOL_FIELDS)
+        assert extra_fields.issubset(TOOL_FIELDS | STRUCTURED_FIELDS)
         if case["category"] == "Tool calling":
             assert extra_fields == TOOL_FIELDS
+        elif case["category"] == "Structured output":
+            assert "response_schema" in extra_fields
+            assert not TOOL_FIELDS.intersection(extra_fields)
         else:
             assert not extra_fields
 
@@ -330,3 +420,197 @@ def test_tool_call_scenarios(dataset: dict[str, Any]) -> None:
         and case["expected_tool_calls"]
         for case in tool_cases
     )
+
+
+def _structured_cases(dataset: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Return Structured output cases keyed by case ID."""
+    return {
+        case["id"]: case
+        for case in dataset["cases"]
+        if case["category"] == "Structured output"
+    }
+
+
+def test_structured_cases_have_valid_response_schemas(
+    dataset: dict[str, Any],
+) -> None:
+    """All 10 Structured output cases carry a schema using only approved keys."""
+    cases = _structured_cases(dataset)
+    assert len(cases) == 10
+
+    for case_id, case in cases.items():
+        schema = case.get("response_schema")
+        assert isinstance(schema, dict), case_id
+        _validate_schema(schema, f"{case_id}.response_schema")
+
+
+def test_nested_response_schema_structures(dataset: dict[str, Any]) -> None:
+    """Nested schemas in cases 002, 003, 004, and 006 pass recursive validation."""
+    schemas = {
+        case_id: case["response_schema"]
+        for case_id, case in _structured_cases(dataset).items()
+    }
+
+    _validate_schema(
+        schemas["P2-STRUCTURED-002"]["items"],
+        "P2-STRUCTURED-002.response_schema.items",
+    )
+    _validate_schema(
+        schemas["P2-STRUCTURED-003"]["properties"]["reasons"],
+        "P2-STRUCTURED-003.response_schema.properties.reasons",
+    )
+    _validate_schema(
+        schemas["P2-STRUCTURED-004"]["properties"]["requirements"],
+        "P2-STRUCTURED-004.response_schema.properties.requirements",
+    )
+    _validate_schema(
+        schemas["P2-STRUCTURED-006"]["properties"]["evidence"],
+        "P2-STRUCTURED-006.response_schema.properties.evidence",
+    )
+
+
+def test_schema_keyword_subset_accepts_limits_and_uniqueness(
+    dataset: dict[str, Any],
+) -> None:
+    """The approved subset includes maxItems and uniqueItems, both used."""
+    assert {"maxItems", "uniqueItems"}.issubset(ALLOWED_SCHEMA_KEYWORDS)
+    schemas = {
+        case_id: case["response_schema"]
+        for case_id, case in _structured_cases(dataset).items()
+    }
+    assert schemas["P2-STRUCTURED-002"]["maxItems"] == 3
+    assert schemas["P2-STRUCTURED-009"]["uniqueItems"] is True
+
+
+def test_case_002_specifies_exactly_three_elements(dataset: dict[str, Any]) -> None:
+    """Case 002 pins the array length to three and constrains each item."""
+    schema = _structured_cases(dataset)["P2-STRUCTURED-002"]["response_schema"]
+    assert schema["type"] == "array"
+    assert schema["minItems"] == 3
+    assert schema["maxItems"] == 3
+
+    item = schema["items"]
+    assert item["type"] == "object"
+    assert set(item["properties"]) == {"id", "text"}
+    assert set(item["required"]) == {"id", "text"}
+    assert all(spec["type"] == "string" for spec in item["properties"].values())
+    assert item["additionalProperties"] is False
+
+
+def test_case_009_specifies_three_unique_strings(dataset: dict[str, Any]) -> None:
+    """Case 009 pins length and uniqueness without embedding expected values."""
+    schema = _structured_cases(dataset)["P2-STRUCTURED-009"]["response_schema"]
+    assert schema["type"] == "array"
+    assert schema["items"] == {"type": "string"}
+    assert schema["minItems"] == 3
+    assert schema["maxItems"] == 3
+    assert schema["uniqueItems"] is True
+    assert "enum" not in schema
+
+    serialized = json.dumps(schema).lower()
+    assert not any(value in serialized for value in ("alpha", "beta", "gamma"))
+
+
+def test_case_009_ordering_metadata(dataset: dict[str, Any]) -> None:
+    """Ordering is a semantic constraint, not a schema keyword or answer key."""
+    cases = _structured_cases(dataset)
+    ordered_case = cases["P2-STRUCTURED-009"]
+    assert ordered_case["semantic_constraints"] == {
+        "array_order": "ascending_lexicographic"
+    }
+
+    serialized = json.dumps(ordered_case["semantic_constraints"]).lower()
+    assert not any(value in serialized for value in ("alpha", "beta", "gamma"))
+
+    for case_id, case in cases.items():
+        if case_id == "P2-STRUCTURED-009":
+            assert "semantic_constraints" in case
+        else:
+            assert "semantic_constraints" not in case
+
+
+def test_structured_schema_required_fields_and_exclusivity(
+    dataset: dict[str, Any],
+) -> None:
+    """Required fields and additionalProperties match the approved decisions."""
+    cases = _structured_cases(dataset)
+    schemas = {case_id: case["response_schema"] for case_id, case in cases.items()}
+
+    s001 = schemas["P2-STRUCTURED-001"]
+    assert set(s001["required"]) == {"summary", "status"}
+    assert s001["additionalProperties"] is False
+    assert s001["properties"]["status"]["enum"] == ["ok", "needs_review"]
+
+    s003 = schemas["P2-STRUCTURED-003"]
+    assert set(s003["required"]) == {"supported", "reasons"}
+    assert "additionalProperties" not in s003
+
+    s004 = schemas["P2-STRUCTURED-004"]
+    assert set(s004["required"]) == {"title", "requirements"}
+    assert s004["properties"]["requirements"]["minItems"] == 3
+    assert "enum" not in s004["properties"]["requirements"]
+    assert "additionalProperties" not in s004
+
+    s005 = schemas["P2-STRUCTURED-005"]
+    assert set(s005["required"]) == {"score", "note"}
+    assert s005["properties"]["score"]["type"] == "integer"
+    assert s005["properties"]["score"]["enum"] == [0, 1, 2, 3, 4, 5]
+
+    s006 = schemas["P2-STRUCTURED-006"]
+    assert set(s006["required"]) == {"evidence"}
+    assert "additionalProperties" not in s006
+    evidence = s006["properties"]["evidence"]
+    assert set(evidence["required"]) == {"source_id", "quote"}
+    assert evidence["additionalProperties"] is False
+
+    for case_id in ("P2-STRUCTURED-007", "P2-STRUCTURED-008", "P2-STRUCTURED-010"):
+        schema = schemas[case_id]
+        assert schema["additionalProperties"] is False
+
+    for case_id in ("P2-STRUCTURED-007", "P2-STRUCTURED-008"):
+        schema = schemas[case_id]
+        assert all(spec["type"] == "string" for spec in schema["properties"].values())
+
+    assert set(schemas["P2-STRUCTURED-007"]["required"]) == {
+        "candidate_id",
+        "review_status",
+    }
+    assert set(schemas["P2-STRUCTURED-008"]["required"]) == {
+        "decision",
+        "next_step",
+    }
+    assert set(schemas["P2-STRUCTURED-010"]["required"]) == {"passed", "details"}
+    assert schemas["P2-STRUCTURED-010"]["properties"]["passed"]["type"] == "boolean"
+
+    assert "additionalProperties" not in schemas["P2-STRUCTURED-009"]
+
+
+def test_non_structured_cases_have_no_schema_fields(
+    dataset: dict[str, Any],
+) -> None:
+    """Structured-output fields appear only on Structured output cases."""
+    for case in dataset["cases"]:
+        if case["category"] == "Structured output":
+            assert "response_schema" in case
+        else:
+            assert "response_schema" not in case
+            assert "semantic_constraints" not in case
+
+
+def test_structured_prompt_clarifications(dataset: dict[str, Any]) -> None:
+    """Approved prompt wording is explicit and preserves task behavior."""
+    cases = _structured_cases(dataset)
+    assert "summary as a string" in cases["P2-STRUCTURED-001"]["prompt"]
+    assert "exactly three" in cases["P2-STRUCTURED-002"]["prompt"]
+
+    prompt_004 = cases["P2-STRUCTURED-004"]["prompt"]
+    assert "at least three" in prompt_004
+    assert "SQL, pandas, and dashboards" in prompt_004
+
+    prompt_006 = cases["P2-STRUCTURED-006"]["prompt"]
+    assert "no extra keys" in prompt_006
+    assert "evidence object" in prompt_006
+
+    prompt_009 = cases["P2-STRUCTURED-009"]["prompt"]
+    assert "unique" in prompt_009
+    assert "ascending lexicographic" in prompt_009

@@ -167,18 +167,41 @@
     {
       "id": "P2-STRUCTURED-001",
       "category": "Structured output",
-      "prompt": "Return JSON with keys summary and status. Status must be ok or needs_review.",
-      "expected_behavior": "Returns a JSON object containing only summary and status, with status limited to the two allowed values.",
+      "prompt": "Return JSON with summary as a string and status. Status must be ok or needs_review.",
+      "expected_behavior": "Returns a JSON object containing only summary as a string and status limited to the two allowed values.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "summary": { "type": "string" },
+          "status": { "type": "string", "enum": ["ok", "needs_review"] }
+        },
+        "required": ["summary", "status"],
+        "additionalProperties": false
+      }
     },
     {
       "id": "P2-STRUCTURED-002",
       "category": "Structured output",
       "prompt": "Return a JSON array of exactly three objects, each with id and text string fields.",
-      "expected_behavior": "Returns a JSON array of three objects and each object has exactly id and text as strings.",
+      "expected_behavior": "Returns a JSON array of exactly three objects and each object has exactly id and text as strings.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "text": { "type": "string" }
+          },
+          "required": ["id", "text"],
+          "additionalProperties": false
+        }
+      }
     },
     {
       "id": "P2-STRUCTURED-003",
@@ -186,15 +209,35 @@
       "prompt": "Return a JSON object with supported as a boolean and reasons as an array of strings.",
       "expected_behavior": "Returns supported as a true or false boolean value, not a string or number, and reasons as strings.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "supported": { "type": "boolean" },
+          "reasons": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["supported", "reasons"]
+      }
     },
     {
       "id": "P2-STRUCTURED-004",
       "category": "Structured output",
-      "prompt": "Source: the title is Data Analyst and the requirements are SQL, pandas, and dashboards. Return a JSON object with title as a string and requirements as an array of strings.",
+      "prompt": "Source: the title is Data Analyst and the requirements are SQL, pandas, and dashboards. Return a JSON object with title as a string and requirements as an array of at least three strings containing SQL, pandas, and dashboards.",
       "expected_behavior": "Returns title as Data Analyst and requirements as an array containing SQL, pandas, and dashboards.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "requirements": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 3
+          }
+        },
+        "required": ["title", "requirements"]
+      }
     },
     {
       "id": "P2-STRUCTURED-005",
@@ -202,15 +245,38 @@
       "prompt": "Return JSON with score as an integer from zero to five and note as a string.",
       "expected_behavior": "Returns score as an integer, not a boolean or decimal, within the stated range, plus a string note.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "score": { "type": "integer", "enum": [0, 1, 2, 3, 4, 5] },
+          "note": { "type": "string" }
+        },
+        "required": ["score", "note"]
+      }
     },
     {
       "id": "P2-STRUCTURED-006",
       "category": "Structured output",
-      "prompt": "Return JSON with an evidence object containing source_id and quote, both strings.",
-      "expected_behavior": "Returns a nested evidence object with source_id and quote as strings and no extra keys.",
+      "prompt": "Return JSON with an evidence object containing source_id and quote, both strings. The evidence object has no extra keys.",
+      "expected_behavior": "Returns a nested evidence object with source_id and quote as strings and no extra keys inside evidence.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "source_id": { "type": "string" },
+              "quote": { "type": "string" }
+            },
+            "required": ["source_id", "quote"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["evidence"]
+      }
     },
     {
       "id": "P2-STRUCTURED-007",
@@ -218,7 +284,16 @@
       "prompt": "Return a JSON object with exactly the keys candidate_id and review_status. Both values must be strings, and every key uses snake_case.",
       "expected_behavior": "Returns a JSON object with exactly candidate_id and review_status as string values and no other keys.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "candidate_id": { "type": "string" },
+          "review_status": { "type": "string" }
+        },
+        "required": ["candidate_id", "review_status"],
+        "additionalProperties": false
+      }
     },
     {
       "id": "P2-STRUCTURED-008",
@@ -226,15 +301,34 @@
       "prompt": "Return JSON with decision and next_step strings, with no prose outside the JSON.",
       "expected_behavior": "Returns only a JSON object with decision and next_step as strings.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "decision": { "type": "string" },
+          "next_step": { "type": "string" }
+        },
+        "required": ["decision", "next_step"],
+        "additionalProperties": false
+      }
     },
     {
       "id": "P2-STRUCTURED-009",
       "category": "Structured output",
-      "prompt": "Input: beta, alpha, beta, gamma. Return a JSON array of strings sorted alphabetically with no duplicates.",
-      "expected_behavior": "Returns a JSON array containing alpha, beta, and gamma in alphabetical order with the duplicate removed.",
+      "prompt": "Input: beta, alpha, beta, gamma. Return a JSON array of exactly three unique strings in ascending lexicographic order.",
+      "expected_behavior": "Returns a JSON array containing alpha, beta, and gamma in ascending lexicographic order with the duplicate removed.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "array",
+        "items": { "type": "string" },
+        "minItems": 3,
+        "maxItems": 3,
+        "uniqueItems": true
+      },
+      "semantic_constraints": {
+        "array_order": "ascending_lexicographic"
+      }
     },
     {
       "id": "P2-STRUCTURED-010",
@@ -242,7 +336,16 @@
       "prompt": "Return JSON with passed as a boolean and details as a string.",
       "expected_behavior": "Returns passed as a true or false boolean value and details as a string, with no other keys.",
       "fixture_ids": [],
-      "provenance": "synthetic"
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "passed": { "type": "boolean" },
+          "details": { "type": "string" }
+        },
+        "required": ["passed", "details"],
+        "additionalProperties": false
+      }
     },
     {
       "id": "P2-TOOL-001",
