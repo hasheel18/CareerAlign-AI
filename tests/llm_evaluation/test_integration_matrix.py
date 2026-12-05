@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 # pytest's default import mode does not add the repository root to sys.path.
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -17,12 +17,17 @@ if str(_REPOSITORY_ROOT) not in sys.path:
 
 from experiments.llm_evaluation.harness.adapters import google as google_adapter  # noqa: E402
 from experiments.llm_evaluation.harness.adapters import groq as groq_adapter  # noqa: E402
+from experiments.llm_evaluation.harness import invocation as invocation_module  # noqa: E402
 from experiments.llm_evaluation.harness import structured as structured_module  # noqa: E402
 from experiments.llm_evaluation.harness.cases import load_dataset, prepare_messages  # noqa: E402
 from experiments.llm_evaluation.harness.config import (  # noqa: E402
     CANDIDATE_MODELS,
     Provider,
     load_credentials,
+)
+from experiments.llm_evaluation.harness.errors import (  # noqa: E402
+    ErrorCategory,
+    ModelInvocationError,
 )
 from experiments.llm_evaluation.harness.factory import create_adapter  # noqa: E402
 from experiments.llm_evaluation.harness.invocation import to_langchain_tools  # noqa: E402
@@ -66,6 +71,35 @@ STRUCTURED_VALUES: dict[str, Any] = {
     "P2-STRUCTURED-009": ["alpha", "beta", "gamma"],
     "P2-STRUCTURED-010": {"passed": False, "details": "manual review"},
 }
+
+
+class HttpFailure(Exception):
+    """Provider-style error carrying classification metadata and secret text."""
+
+    def __init__(
+        self,
+        status_code: int,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__("raw api_key=SECRET_FAILURE")
+        self.status_code = status_code
+        self.headers = headers or {}
+
+
+@pytest.fixture
+def collected_sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Capture retry delays without waiting in real time."""
+    sleeps: list[float] = []
+    monkeypatch.setattr(invocation_module.time, "sleep", sleeps.append)
+    return sleeps
+
+
+def _success_message(content: str = FAKE_CONTENT) -> AIMessage:
+    return AIMessage(
+        content=content,
+        usage_metadata=EXPECTED_USAGE,
+        response_metadata=EXPECTED_METADATA,
+    )
 
 
 class FakeBoundClient:
@@ -509,3 +543,321 @@ def test_structured_integration_semantic_ordering(
     )
     assert unconstrained.status is StructuredStatus.VALID
     assert unconstrained.value == ["beta", "alpha", "gamma"]
+
+
+def _evidence_cases(dataset: Any) -> list[Any]:
+    return [
+        case
+        for case in dataset.cases
+        if case.category in ("Grounding", "Claim verification")
+    ]
+
+
+@pytest.mark.parametrize(
+    "config",
+    CANDIDATE_MODELS,
+    ids=[config.model_id for config in CANDIDATE_MODELS],
+)
+def test_evidence_boundaries_are_preserved_through_adapters(
+    config: Any,
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+) -> None:
+    """All 20 evidence cases forward labelled CV/JD context unchanged."""
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+    cases = _evidence_cases(dataset)
+    assert len(cases) == 20
+    checked_jd_tokens = 0
+
+    for index, case in enumerate(cases):
+        messages = prepare_messages(case)
+        response = adapter.invoke(messages)
+
+        assert isinstance(response, AdapterResponse)
+        assert len(fake_client.invoke_calls) == index + 1
+        assert fake_client.invoke_calls[-1] == messages
+        assert all(isinstance(message, SystemMessage) for message in messages[:-1])
+        assert isinstance(messages[-1], HumanMessage)
+        assert messages[-1].content == case.prompt
+
+        labels = "\n".join(message.content for message in messages[:-1])
+        if case.cv_evidence:
+            assert "Candidate CV evidence" in labels
+            cv_message = messages[0]
+            cv_source = json.dumps(
+                [fixture.content for fixture in case.cv_evidence],
+                ensure_ascii=False,
+            ).lower()
+            for fixture in case.jd_context:
+                assert fixture.fixture_id not in cv_message.content
+                for requirement in fixture.content["requirements"]:
+                    if requirement.lower() not in cv_source:
+                        assert requirement.lower() not in cv_message.content.lower()
+                        checked_jd_tokens += 1
+        if case.jd_context:
+            assert "Job description context" in labels
+            assert "not evidence" in labels
+            assert messages[1].content.startswith("Job description context")
+
+    assert checked_jd_tokens > 0
+
+
+@pytest.mark.parametrize(
+    "config",
+    CANDIDATE_MODELS,
+    ids=[config.model_id for config in CANDIDATE_MODELS],
+)
+def test_transient_retry_then_success_ordinary(
+    config: Any,
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+    collected_sleeps: list[float],
+) -> None:
+    """Two transient failures are retried before an ordinary success."""
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+
+    def responder(attempt: int) -> AIMessage:
+        if attempt < 3:
+            raise ConnectionError("network")
+        return _success_message()
+
+    fake_client.responder = responder
+    response = adapter.invoke(prepare_messages(dataset.cases[0]))
+
+    assert response.content == FAKE_CONTENT
+    assert len(fake_client.invoke_calls) == 3
+    assert collected_sleeps == [0.5, 1.0]
+
+
+@pytest.mark.parametrize(
+    "config",
+    CANDIDATE_MODELS,
+    ids=[config.model_id for config in CANDIDATE_MODELS],
+)
+def test_transient_retry_then_success_structured(
+    config: Any,
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+    collected_sleeps: list[float],
+) -> None:
+    """Two transient failures are retried before a structured success."""
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+    case = _structured_cases(dataset)[0]
+    payload = json.dumps(STRUCTURED_VALUES[case.case_id])
+
+    def responder(attempt: int) -> AIMessage:
+        if attempt < 3:
+            raise ConnectionError("network")
+        return _success_message(payload)
+
+    fake_client.responder = responder
+    result = invoke_structured(
+        adapter, case.prompt, case.response_schema, case.semantic_constraints
+    )
+
+    assert result.status is StructuredStatus.VALID
+    assert result.value == STRUCTURED_VALUES[case.case_id]
+    assert len(fake_client.invoke_calls) == 3
+    assert collected_sleeps == [0.5, 1.0]
+    assert fake_client.bind_calls == []
+
+
+@pytest.mark.parametrize(
+    "config",
+    CANDIDATE_MODELS,
+    ids=[config.model_id for config in CANDIDATE_MODELS],
+)
+def test_retry_exhaustion_propagates_through_structured_invocation(
+    config: Any,
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+    collected_sleeps: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exhausted retries raise one sanitized error that passes through unchanged."""
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+    case = _structured_cases(dataset)[0]
+
+    def always_fail(_attempt: int) -> AIMessage:
+        raise HttpFailure(503)
+
+    fake_client.responder = always_fail
+    raised: list[ModelInvocationError] = []
+    original_invoke = adapter.invoke
+
+    def recording_invoke(*args: Any, **kwargs: Any) -> AdapterResponse:
+        try:
+            return original_invoke(*args, **kwargs)
+        except ModelInvocationError as exc:
+            raised.append(exc)
+            raise
+
+    monkeypatch.setattr(adapter, "invoke", recording_invoke)
+
+    with pytest.raises(ModelInvocationError) as exc_info:
+        invoke_structured(
+            adapter, case.prompt, case.response_schema, case.semantic_constraints
+        )
+
+    error = exc_info.value
+    assert error is raised[0]
+    assert error.attempts == 3
+    assert error.info.category is ErrorCategory.SERVER
+    assert "SECRET_FAILURE" not in str(error)
+    assert len(fake_client.invoke_calls) == 3
+    assert collected_sleeps == [0.5, 1.0]
+
+
+@pytest.mark.parametrize(
+    "config",
+    CANDIDATE_MODELS,
+    ids=[config.model_id for config in CANDIDATE_MODELS],
+)
+def test_non_retryable_auth_failure_is_sanitized(
+    config: Any,
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+    collected_sleeps: list[float],
+) -> None:
+    """Authentication failures stop immediately with a sanitized public error."""
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+
+    def raise_auth(_attempt: int) -> AIMessage:
+        raise HttpFailure(401)
+
+    fake_client.responder = raise_auth
+
+    with pytest.raises(ModelInvocationError) as exc_info:
+        adapter.invoke(prepare_messages(dataset.cases[0]))
+
+    error = exc_info.value
+    assert error.attempts == 1
+    assert error.info.category is ErrorCategory.AUTHENTICATION
+    assert "SECRET_FAILURE" not in str(error)
+    assert len(fake_client.invoke_calls) == 1
+    assert collected_sleeps == []
+
+
+@pytest.mark.parametrize(
+    "config",
+    CANDIDATE_MODELS,
+    ids=[config.model_id for config in CANDIDATE_MODELS],
+)
+def test_rate_limit_retry_uses_retry_after(
+    config: Any,
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+    collected_sleeps: list[float],
+) -> None:
+    """A 429 Retry-After hint produces one delayed retry and then success."""
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+
+    def responder(attempt: int) -> AIMessage:
+        if attempt == 1:
+            raise HttpFailure(429, {"Retry-After": "2"})
+        return _success_message()
+
+    fake_client.responder = responder
+    response = adapter.invoke(prepare_messages(dataset.cases[0]))
+
+    assert response.content == FAKE_CONTENT
+    assert len(fake_client.invoke_calls) == 2
+    assert collected_sleeps == [2.0]
+
+
+def _response_snapshot(response: AdapterResponse) -> tuple[Any, ...]:
+    return (
+        response.content,
+        response.provider,
+        response.model_id,
+        response.usage,
+        response.metadata,
+        response.tool_calls,
+        response.invalid_tool_calls,
+    )
+
+
+def _structured_snapshot(result: StructuredResult) -> tuple[Any, ...]:
+    return (
+        result.status,
+        result.value,
+        result.error,
+        result.reason,
+        result.response.content,
+        result.response.usage,
+        result.response.metadata,
+        result.response.tool_calls,
+        result.response.invalid_tool_calls,
+    )
+
+
+def test_repeated_offline_executions_are_deterministic(
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+) -> None:
+    """Representative executions are stable without comparing latency."""
+    config = CANDIDATE_MODELS[0]
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+
+    ordinary = next(
+        case
+        for case in dataset.cases
+        if case.category == "Reasoning" and not case.fixture_ids
+    )
+    ordinary_messages = prepare_messages(ordinary)
+    assert ordinary_messages == prepare_messages(ordinary)
+    fake_client.responder = lambda _attempt: _success_message()
+    first = adapter.invoke(ordinary_messages)
+    second = adapter.invoke(prepare_messages(ordinary))
+    assert _response_snapshot(first) == _response_snapshot(second)
+
+    tool_case = _tool_cases(dataset)[0]
+    tool_messages = prepare_messages(tool_case)
+    assert tool_messages == prepare_messages(tool_case)
+    fake_client.responder = lambda _attempt: _tool_response(tool_case)
+    first_tool = adapter.invoke(tool_messages, tools=tool_case.tool_definitions)
+    second_tool = adapter.invoke(
+        prepare_messages(tool_case), tools=tool_case.tool_definitions
+    )
+    assert _response_snapshot(first_tool) == _response_snapshot(second_tool)
+
+    structured = _structured_cases(dataset)[0]
+    payload = json.dumps(STRUCTURED_VALUES[structured.case_id])
+    fake_client.responder = lambda _attempt: _success_message(payload)
+    first_structured = invoke_structured(
+        adapter,
+        structured.prompt,
+        structured.response_schema,
+        structured.semantic_constraints,
+    )
+    second_structured = invoke_structured(
+        adapter,
+        structured.prompt,
+        structured.response_schema,
+        structured.semantic_constraints,
+    )
+    assert _structured_snapshot(first_structured) == _structured_snapshot(
+        second_structured
+    )
+    assert fake_client.invoke_calls[-2] == fake_client.invoke_calls[-1]
