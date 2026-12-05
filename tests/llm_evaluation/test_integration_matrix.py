@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ if str(_REPOSITORY_ROOT) not in sys.path:
 
 from experiments.llm_evaluation.harness.adapters import google as google_adapter  # noqa: E402
 from experiments.llm_evaluation.harness.adapters import groq as groq_adapter  # noqa: E402
+from experiments.llm_evaluation.harness import structured as structured_module  # noqa: E402
 from experiments.llm_evaluation.harness.cases import load_dataset, prepare_messages  # noqa: E402
 from experiments.llm_evaluation.harness.config import (  # noqa: E402
     CANDIDATE_MODELS,
@@ -28,6 +30,13 @@ from experiments.llm_evaluation.harness.response import (  # noqa: E402
     AdapterResponse,
     ToolCallRecord,
 )
+from experiments.llm_evaluation.harness.structured import (  # noqa: E402
+    STABLE_REASON_CODES,
+    StructuredResult,
+    StructuredStatus,
+    build_structured_messages,
+    invoke_structured,
+)
 
 FAKE_CONTENT = "integration ok"
 EXPECTED_KEYS = {
@@ -36,6 +45,27 @@ EXPECTED_KEYS = {
 }
 EXPECTED_USAGE = {"input_tokens": 3, "output_tokens": 2, "total_tokens": 5}
 EXPECTED_METADATA = {"finish_reason": "stop"}
+STRUCTURED_VALUES: dict[str, Any] = {
+    "P2-STRUCTURED-001": {"summary": "done", "status": "ok"},
+    "P2-STRUCTURED-002": [
+        {"id": "a", "text": "first"},
+        {"id": "b", "text": "second"},
+        {"id": "c", "text": "third"},
+    ],
+    "P2-STRUCTURED-003": {"supported": True, "reasons": ["one"]},
+    "P2-STRUCTURED-004": {
+        "title": "Data Analyst",
+        "requirements": ["SQL", "pandas", "dashboards"],
+    },
+    "P2-STRUCTURED-005": {"score": 5, "note": "complete"},
+    "P2-STRUCTURED-006": {
+        "evidence": {"source_id": "cv-001", "quote": "Python"}
+    },
+    "P2-STRUCTURED-007": {"candidate_id": "cv-001", "review_status": "ok"},
+    "P2-STRUCTURED-008": {"decision": "yes", "next_step": "export"},
+    "P2-STRUCTURED-009": ["alpha", "beta", "gamma"],
+    "P2-STRUCTURED-010": {"passed": False, "details": "manual review"},
+}
 
 
 class FakeBoundClient:
@@ -298,3 +328,184 @@ def test_malformed_tool_calls_are_preserved_in_integration_path(
             error="invalid JSON",
         ),
     )
+
+
+def _structured_cases(dataset: Any) -> list[Any]:
+    return [
+        case for case in dataset.cases if case.category == "Structured output"
+    ]
+
+
+def _adapter_for(
+    config: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+) -> tuple[Any, FakeProviderClient]:
+    expected_key = synthetic_credentials[config.api_key_env]
+    if config.provider is Provider.GOOGLE:
+        clients = provider_clients["google"]
+    else:
+        clients = provider_clients["groq"]
+    adapter = create_adapter(config, expected_key)
+    return adapter, clients[0]
+
+
+def _record_structured_responses(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Capture AdapterResponse objects passed into the structured parser."""
+    seen: list[Any] = []
+    original = structured_module._parse_structured_response
+
+    def recording_parse(
+        response: AdapterResponse,
+        schema: Any,
+        semantic_constraints: Any = None,
+    ) -> StructuredResult:
+        seen.append(response)
+        return original(response, schema, semantic_constraints)
+
+    monkeypatch.setattr(
+        structured_module, "_parse_structured_response", recording_parse
+    )
+    return seen
+
+
+@pytest.mark.parametrize(
+    "config",
+    CANDIDATE_MODELS,
+    ids=[config.model_id for config in CANDIDATE_MODELS],
+)
+def test_structured_cases_invoke_structured_successfully(
+    config: Any,
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """All 10 structured cases flow through invoke_structured for each candidate."""
+    seen_responses = _record_structured_responses(monkeypatch)
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+    cases = _structured_cases(dataset)
+    assert len(cases) == 10
+    assert set(STRUCTURED_VALUES) == {case.case_id for case in cases}
+
+    for index, case in enumerate(cases):
+        value = STRUCTURED_VALUES[case.case_id]
+        payload = json.dumps(value)
+        fake_client.responder = lambda _attempt, payload=payload: AIMessage(
+            content=payload,
+            usage_metadata=EXPECTED_USAGE,
+            response_metadata=EXPECTED_METADATA,
+        )
+
+        result = invoke_structured(
+            adapter,
+            case.prompt,
+            case.response_schema,
+            case.semantic_constraints,
+        )
+
+        assert isinstance(result, StructuredResult)
+        assert result.status is StructuredStatus.VALID
+        assert result.value == value
+        assert result.error is None
+        assert result.reason is None
+        assert result.response is seen_responses[-1]
+        assert result.response.content == payload
+        assert result.response.provider is config.provider
+        assert result.response.model_id == config.model_id
+        assert result.response.usage == EXPECTED_USAGE
+        assert result.response.metadata == EXPECTED_METADATA
+        assert result.response.latency_seconds is not None
+        assert result.response.tool_calls == ()
+        assert result.response.invalid_tool_calls == ()
+
+        assert fake_client.bind_calls == []
+        assert len(fake_client.invoke_calls) == index + 1
+        assert fake_client.invoke_calls[-1] == build_structured_messages(
+            case.prompt, case.response_schema
+        )
+
+
+@pytest.mark.parametrize(
+    "config",
+    CANDIDATE_MODELS,
+    ids=[config.model_id for config in CANDIDATE_MODELS],
+)
+def test_structured_integration_invalid_json_and_schema_violation(
+    config: Any,
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+) -> None:
+    """Invalid JSON and schema violations produce stable structured statuses."""
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+    case = _structured_cases(dataset)[0]
+
+    fake_client.responder = lambda _attempt: AIMessage(content="not JSON")
+    invalid_json = invoke_structured(
+        adapter, case.prompt, case.response_schema, case.semantic_constraints
+    )
+    assert invalid_json.status is StructuredStatus.INVALID_JSON
+    assert invalid_json.reason == "json_decode"
+    assert invalid_json.reason in STABLE_REASON_CODES
+    assert invalid_json.value is None
+    assert invalid_json.error and "not JSON" not in invalid_json.error
+    assert invalid_json.response.content == "not JSON"
+
+    payload = '{"summary":5,"status":"ok"}'
+    fake_client.responder = lambda _attempt: AIMessage(content=payload)
+    violation = invoke_structured(
+        adapter, case.prompt, case.response_schema, case.semantic_constraints
+    )
+    assert violation.status is StructuredStatus.SCHEMA_VIOLATION
+    assert violation.reason == "type_mismatch"
+    assert violation.reason in STABLE_REASON_CODES
+    assert violation.value is None
+    assert violation.response.content == payload
+
+
+def test_structured_integration_semantic_ordering(
+    dataset: Any,
+    synthetic_credentials: dict[str, str],
+    provider_clients: dict[str, list[FakeProviderClient]],
+) -> None:
+    """Case 009 ordering metadata is applied only when supplied."""
+    config = CANDIDATE_MODELS[0]
+    adapter, fake_client = _adapter_for(
+        config, synthetic_credentials, provider_clients
+    )
+    case = next(
+        case
+        for case in _structured_cases(dataset)
+        if case.case_id == "P2-STRUCTURED-009"
+    )
+    assert case.semantic_constraints == {
+        "array_order": "ascending_lexicographic"
+    }
+
+    sorted_payload = json.dumps(["alpha", "beta", "gamma"])
+    fake_client.responder = lambda _attempt: AIMessage(content=sorted_payload)
+    valid = invoke_structured(
+        adapter, case.prompt, case.response_schema, case.semantic_constraints
+    )
+    assert valid.status is StructuredStatus.VALID
+    assert valid.value == ["alpha", "beta", "gamma"]
+
+    unsorted_payload = json.dumps(["beta", "alpha", "gamma"])
+    fake_client.responder = lambda _attempt: AIMessage(content=unsorted_payload)
+    violation = invoke_structured(
+        adapter, case.prompt, case.response_schema, case.semantic_constraints
+    )
+    assert violation.status is StructuredStatus.SCHEMA_VIOLATION
+    assert violation.reason == "array_order"
+    assert violation.reason in STABLE_REASON_CODES
+
+    unconstrained = invoke_structured(
+        adapter, case.prompt, case.response_schema, None
+    )
+    assert unconstrained.status is StructuredStatus.VALID
+    assert unconstrained.value == ["beta", "alpha", "gamma"]
