@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from typing import TypeVar
+from dataclasses import dataclass
+from typing import Generic, TypeVar
 
 from .errors import (
     ErrorCategory,
@@ -14,6 +15,15 @@ from .errors import (
 )
 
 T = TypeVar("T")
+
+
+@dataclass(frozen=True)
+class RetryOutcome(Generic[T]):
+    """Successful retry result plus the number of attempts used."""
+
+    value: T
+    attempts: int
+
 
 MAX_RETRIES = 2
 RATE_LIMIT_MAX_RETRIES = 1
@@ -42,13 +52,13 @@ def _delay_seconds(info: ErrorInfo, attempt: int) -> float:
     return TRANSIENT_DELAYS_SECONDS[index]
 
 
-def run_with_retries(
+def run_with_retries_detailed(
     operation: Callable[[], T],
     *,
     sleep: Callable[[float], None] = time.sleep,
     max_retries: int = MAX_RETRIES,
-) -> T:
-    """Call ``operation`` with a bounded retry policy.
+) -> RetryOutcome[T]:
+    """Call ``operation`` with the retry policy and report the attempt count.
 
     ``sleep`` is injected so offline tests never wait in real time. When the
     budget is exhausted, the sanitized ``ModelInvocationError`` keeps the
@@ -58,7 +68,8 @@ def run_with_retries(
     while True:
         attempts += 1
         try:
-            return operation()
+            value = operation()
+            return RetryOutcome(value=value, attempts=attempts)
         except Exception as exc:
             info = (
                 exc.info
@@ -68,3 +79,17 @@ def run_with_retries(
             if not info.retryable or attempts > _retries_allowed(info, max_retries):
                 raise ModelInvocationError(info, attempts=attempts) from exc
             sleep(_delay_seconds(info, attempts))
+
+
+def run_with_retries(
+    operation: Callable[[], T],
+    *,
+    sleep: Callable[[float], None] = time.sleep,
+    max_retries: int = MAX_RETRIES,
+) -> T:
+    """Call ``operation`` with a bounded retry policy and return its value."""
+    return run_with_retries_detailed(
+        operation,
+        sleep=sleep,
+        max_retries=max_retries,
+    ).value

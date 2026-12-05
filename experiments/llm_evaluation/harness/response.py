@@ -37,6 +37,7 @@ class AdapterResponse:
     latency_seconds: float | None = None
     raw_content: Any = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    attempts: int = 1
 
 
 def normalize_content(content: Any) -> str:
@@ -187,6 +188,7 @@ def normalize_response(
     provider: Provider,
     model_id: str,
     latency_seconds: float | None = None,
+    attempts: int = 1,
 ) -> AdapterResponse:
     """Build one neutral response record from a provider chat message."""
     content = getattr(message, "content", None)
@@ -201,4 +203,5 @@ def normalize_response(
         latency_seconds=latency_seconds,
         raw_content=content,
         metadata=normalize_metadata(getattr(message, "response_metadata", None)),
+        attempts=attempts,
     )

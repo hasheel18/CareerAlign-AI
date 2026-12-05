@@ -199,3 +199,18 @@ def test_adapter_response_is_immutable() -> None:
     response = _normalized(SimpleNamespace(content="ok"))
     with pytest.raises(FrozenInstanceError):
         response.content = "changed"  # type: ignore[misc]
+
+
+def test_normalize_response_defaults_attempts_to_one() -> None:
+    response = _normalized(SimpleNamespace(content="ok"))
+    assert response.attempts == 1
+
+
+def test_normalize_response_accepts_explicit_attempts() -> None:
+    response = normalize_response(
+        SimpleNamespace(content="ok"),
+        provider=CONFIG.provider,
+        model_id=CONFIG.model_id,
+        attempts=3,
+    )
+    assert response.attempts == 3

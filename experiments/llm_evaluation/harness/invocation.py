@@ -12,8 +12,9 @@ from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from .adapters.base import ToolDefinition
 from .config import ModelConfig
+from .errors import ModelInvocationError
 from .response import AdapterResponse, normalize_response
-from .retry import run_with_retries
+from .retry import run_with_retries_detailed
 
 
 def to_langchain_tools(tools: Sequence[ToolDefinition]) -> list[dict[str, Any]]:
@@ -54,14 +55,20 @@ def invoke_model(
         return runnable.invoke(messages)
 
     started = time.perf_counter()
-    message = run_with_retries(
-        operation,
-        sleep=sleep if sleep is not None else time.sleep,
-    )
+    try:
+        outcome = run_with_retries_detailed(
+            operation,
+            sleep=sleep if sleep is not None else time.sleep,
+        )
+    except ModelInvocationError as exc:
+        exc.latency_seconds = round(time.perf_counter() - started, 3)
+        raise
+
     latency_seconds = round(time.perf_counter() - started, 3)
     return normalize_response(
-        message,
+        outcome.value,
         provider=config.provider,
         model_id=config.model_id,
         latency_seconds=latency_seconds,
+        attempts=outcome.attempts,
     )
