@@ -330,10 +330,17 @@ Running this script makes external LLM API requests. Use it only with explicit a
 - Initial connectivity results recorded for Gemini 3.5 Flash-Lite, GPT-OSS 120B, and GPT-OSS 20B; these are not benchmark results.
 - Gemini 3.8 Flash temporarily deferred pending further investigation.
 
+### Completed milestone: Evaluation storage and persistence
+
+- Append-only JSONL execution record storage and atomic run manifests implemented in `experiments/llm_evaluation/harness/storage.py`.
+- Deterministic unique run IDs, execution-ID idempotency, trailing-write crash recovery, and best-effort file permissions included.
+- Storage format and policies documented in `evaluation/results/README.md`; generated runs are written under the ignored `runtime/` directory.
+- Offline storage tests added in `tests/llm_evaluation/test_storage.py` and `tests/llm_evaluation/test_storage_recovery.py`.
+
 ### Not yet implemented
 
 - All research, retrieval, adaptation, verification, and agent orchestration functionality.
-- Formal LLM benchmark framework, results, and evaluation reports.
+- Formal LLM benchmark runner, model scoring, results, and evaluation reports; the storage foundation exists but does not execute or score models.
 - Final LLM, embedding model, and vector database selection.
 - Formal Pytest test suite and remaining planned quality tooling; Pytest itself is installed.
 - Verified CV export.
