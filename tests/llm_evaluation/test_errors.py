@@ -219,4 +219,14 @@ def test_model_invocation_error_keeps_sanitized_message_and_cause() -> None:
     assert error.attempts == 3
     assert error.status_code == 503
     assert error.__cause__ is None
+    assert error.latency_seconds is None
+    assert "SECRET_VALUE" not in str(error)
+
+
+def test_model_invocation_error_accepts_failure_latency() -> None:
+    info = summarize_error(FakeHTTPError(503))
+    error = ModelInvocationError(info, attempts=3, latency_seconds=1.5)
+
+    assert error.attempts == 3
+    assert error.latency_seconds == 1.5
     assert "SECRET_VALUE" not in str(error)

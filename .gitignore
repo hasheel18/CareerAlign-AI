@@ -49,6 +49,8 @@ htmlcov/
 .ipynb_checkpoints/
 
 # Generated runtime data
+# Phase 2 evaluation run stores live under runtime/llm_evaluation/runs/ and
+# are already excluded by /runtime/; no duplicate rule is needed.
 /runtime/
 
 # Local vector database storage (benchmark scratch data only)

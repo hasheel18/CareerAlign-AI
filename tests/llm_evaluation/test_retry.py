@@ -20,7 +20,9 @@ from experiments.llm_evaluation.harness.errors import (  # noqa: E402
 from experiments.llm_evaluation.harness.retry import (  # noqa: E402
     RATE_LIMIT_DEFAULT_DELAY_SECONDS,
     TRANSIENT_DELAYS_SECONDS,
+    RetryOutcome,
     run_with_retries,
+    run_with_retries_detailed,
 )
 
 
@@ -184,4 +186,77 @@ def test_zero_max_retries_disables_all_retries() -> None:
         run_with_retries(operation, sleep=sleeps.append, max_retries=0)
 
     assert len(attempts) == 1
+    assert sleeps == []
+
+
+def test_detailed_success_on_first_attempt_reports_one_attempt() -> None:
+    sleeps: list[float] = []
+
+    outcome = run_with_retries_detailed(lambda: "ok", sleep=sleeps.append)
+
+    assert isinstance(outcome, RetryOutcome)
+    assert outcome.value == "ok"
+    assert outcome.attempts == 1
+    assert sleeps == []
+
+
+def test_detailed_success_after_transient_retries_reports_attempts() -> None:
+    attempts: list[int] = []
+    sleeps: list[float] = []
+
+    def operation() -> str:
+        attempts.append(1)
+        if len(attempts) < 3:
+            raise ConnectionError("network")
+        return "ok"
+
+    outcome = run_with_retries_detailed(operation, sleep=sleeps.append)
+
+    assert outcome.value == "ok"
+    assert outcome.attempts == 3
+    assert sleeps == list(TRANSIENT_DELAYS_SECONDS)
+
+
+def test_detailed_success_after_rate_limit_retry_reports_attempts() -> None:
+    attempts: list[int] = []
+    sleeps: list[float] = []
+
+    def operation() -> str:
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise StatusError(429, {"Retry-After": "2"})
+        return "ok"
+
+    outcome = run_with_retries_detailed(operation, sleep=sleeps.append)
+
+    assert outcome.value == "ok"
+    assert outcome.attempts == 2
+    assert sleeps == [2.0]
+
+
+def test_detailed_exhausted_retries_report_failure_attempts() -> None:
+    sleeps: list[float] = []
+
+    def operation() -> str:
+        raise StatusError(504)
+
+    with pytest.raises(ModelInvocationError) as exc_info:
+        run_with_retries_detailed(operation, sleep=sleeps.append)
+
+    assert exc_info.value.attempts == 3
+    assert exc_info.value.info.category is ErrorCategory.TIMEOUT
+    assert sleeps == list(TRANSIENT_DELAYS_SECONDS)
+
+
+def test_detailed_non_retryable_failure_reports_one_attempt() -> None:
+    sleeps: list[float] = []
+
+    def operation() -> str:
+        raise StatusError(401)
+
+    with pytest.raises(ModelInvocationError) as exc_info:
+        run_with_retries_detailed(operation, sleep=sleeps.append)
+
+    assert exc_info.value.attempts == 1
+    assert exc_info.value.info.category is ErrorCategory.AUTHENTICATION
     assert sleeps == []

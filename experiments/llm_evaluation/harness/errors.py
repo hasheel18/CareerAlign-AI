@@ -61,10 +61,16 @@ class ErrorInfo:
 class ModelInvocationError(Exception):
     """Raised when an invocation fails after its retry budget is exhausted."""
 
-    def __init__(self, info: ErrorInfo, attempts: int = 1) -> None:
+    def __init__(
+        self,
+        info: ErrorInfo,
+        attempts: int = 1,
+        latency_seconds: float | None = None,
+    ) -> None:
         super().__init__(info.message)
         self.info = info
         self.attempts = attempts
+        self.latency_seconds = latency_seconds
 
     @property
     def status_code(self) -> int | None:
