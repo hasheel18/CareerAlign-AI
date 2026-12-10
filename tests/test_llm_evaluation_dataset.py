@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any, Iterator
@@ -11,6 +12,10 @@ from typing import Any, Iterator
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from experiments.llm_evaluation.harness.cases import _validate_rubric  # noqa: E402
 DATASET_DIR = PROJECT_ROOT / "evaluation" / "datasets"
 CASES_PATH = DATASET_DIR / "llm_evaluation_cases.json"
 FIXTURES_PATH = DATASET_DIR / "synthetic_fixtures.json"
@@ -34,6 +39,7 @@ COMMON_FIELDS = {
 }
 TOOL_FIELDS = {"tool_definitions", "expected_tool_calls"}
 STRUCTURED_FIELDS = {"response_schema", "semantic_constraints"}
+RUBRIC_FIELDS = {"evaluation"}
 ALLOWED_PARAMETER_TYPES = {"string", "integer", "number", "boolean"}
 ALLOWED_SCHEMA_TYPES = {
     "object",
@@ -224,14 +230,15 @@ def test_common_fields_and_types(dataset: dict[str, Any]) -> None:
         assert case["provenance"] == "synthetic"
 
         extra_fields = set(case) - COMMON_FIELDS
-        assert extra_fields.issubset(TOOL_FIELDS | STRUCTURED_FIELDS)
+        assert extra_fields.issubset(TOOL_FIELDS | STRUCTURED_FIELDS | RUBRIC_FIELDS)
+        non_rubric_fields = extra_fields - RUBRIC_FIELDS
         if case["category"] == "Tool calling":
-            assert extra_fields == TOOL_FIELDS
+            assert non_rubric_fields == TOOL_FIELDS
         elif case["category"] == "Structured output":
-            assert "response_schema" in extra_fields
-            assert not TOOL_FIELDS.intersection(extra_fields)
+            assert "response_schema" in non_rubric_fields
+            assert not TOOL_FIELDS.intersection(non_rubric_fields)
         else:
-            assert not extra_fields
+            assert not non_rubric_fields
 
 
 def test_fixture_references_resolve(
@@ -614,3 +621,71 @@ def test_structured_prompt_clarifications(dataset: dict[str, Any]) -> None:
     prompt_009 = cases["P2-STRUCTURED-009"]["prompt"]
     assert "unique" in prompt_009
     assert "ascending lexicographic" in prompt_009
+
+
+def test_evaluation_rubrics_are_category_specific(dataset: dict[str, Any]) -> None:
+    """Semantic and instruction cases carry versioned machine-readable rubrics."""
+    expected_methods = {
+        "Reasoning": "reasoning",
+        "Instruction following": "instruction",
+        "Grounding": "grounding",
+        "Claim verification": "claim_verification",
+    }
+    for case in dataset["cases"]:
+        method = expected_methods.get(case["category"])
+        if method is None:
+            assert "evaluation" not in case
+            continue
+        rubric = case["evaluation"]
+        assert isinstance(rubric, dict)
+        assert rubric["method"] == method
+        assert rubric["rubric_version"] == 1
+
+    claim_cases = {
+        case["id"]: case["evaluation"]
+        for case in dataset["cases"]
+        if case["category"] == "Claim verification"
+    }
+    decisions = Counter(r["expected_decision"] for r in claim_cases.values())
+    assert decisions["supported"] == 5
+    assert decisions["unsupported"] == 4
+    assert decisions["partially_supported"] == 1
+
+
+def test_dataset_rubrics_pass_method_validation(dataset: dict[str, Any]) -> None:
+    """Every checked-in rubric must satisfy its method-specific contract."""
+    for case in dataset["cases"]:
+        if "evaluation" in case:
+            _validate_rubric(case["id"], case["evaluation"])
+
+
+def test_rubric_validation_rejects_unsupported_method() -> None:
+    with pytest.raises(ValueError, match="unsupported evaluation method"):
+        _validate_rubric("P2-REASON-001", {"method": "llm_judge", "rubric_version": 1})
+
+
+def test_rubric_validation_rejects_invalid_claim_decision(dataset: dict[str, Any]) -> None:
+    rubric = next(
+        case["evaluation"]
+        for case in dataset["cases"]
+        if case["id"] == "P2-CLAIM-001"
+    )
+    with pytest.raises(ValueError, match="unsupported expected_decision"):
+        _validate_rubric("P2-CLAIM-001", dict(rubric, expected_decision="maybe"))
+
+
+def test_rubric_validation_rejects_missing_decision_cues(dataset: dict[str, Any]) -> None:
+    rubric = next(
+        case["evaluation"]
+        for case in dataset["cases"]
+        if case["id"] == "P2-CLAIM-001"
+    )
+    incomplete = dict(rubric)
+    incomplete.pop("decision_cues")
+    with pytest.raises(ValueError, match="decision_cues"):
+        _validate_rubric("P2-CLAIM-001", incomplete)
+
+
+def test_rubric_validation_rejects_empty_reasoning_rubric() -> None:
+    with pytest.raises(ValueError, match="reasoning rubric has no checks"):
+        _validate_rubric("P2-REASON-001", {"method": "reasoning", "rubric_version": 1})
