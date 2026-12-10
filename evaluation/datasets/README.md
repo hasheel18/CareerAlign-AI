@@ -75,6 +75,28 @@ An expected tool call has exactly `tool` (a name from `tool_definitions`) and `a
 
 Provider-neutral local JSON parsing and validation will be implemented in the harness separately. This dataset defines data only; no validator exists here.
 
+### Optional evaluation rubric field
+
+Cases in the Reasoning, Instruction following, Grounding, and Claim
+verification categories may include an optional `evaluation` object. It is
+versioned with `rubric_version` and declares a `method` plus explicit,
+machine-readable criteria derived from the case prompt, `expected_behavior`,
+and referenced fixtures. The field is intentionally excluded from
+`fingerprint_dataset()`, so adding or refining rubrics does not change the
+dataset fingerprint, dataset version, or the meaning of earlier runs.
+
+Grounding cases with `supported_facts` also declare `evidence_phrases` whose
+alternatives appear in the referenced CV fixture; these prevent question or
+claim restatement from counting as evidence. Claim-verification evidence
+phrases follow the same rule and must be anchored to the CV source.
+
+Supported methods are `reasoning`, `instruction`, `grounding`, and
+`claim_verification`. Their implementations and limits are documented in
+`evaluation/metrics/README.md`. Unlabeled or ambiguous criteria are recorded in
+rubric `notes` rather than fabricated. For example, `P2-REASON-003` records that
+the manual-review element in its `expected_behavior` is not stated in the prompt
+and needs clarification before it can be scored.
+
 ## Categories and mapping
 
 The dataset contains exactly 10 cases for each of these six quality categories:

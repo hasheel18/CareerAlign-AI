@@ -337,10 +337,21 @@ Running this script makes external LLM API requests. Use it only with explicit a
 - Storage format and policies documented in `evaluation/results/README.md`; generated runs are written under the ignored `runtime/` directory.
 - Offline storage tests added in `tests/llm_evaluation/test_storage.py` and `tests/llm_evaluation/test_storage_recovery.py`.
 
+### Completed milestone: Automated evaluation runner
+
+- `experiments/llm_evaluation/runner.py` executes selected cases through existing adapters and persists records through `RunStore`.
+- Supports full or filtered datasets, configured repetitions, and sanitized completion/provider/preparation records without reading credentials.
+
+### Completed milestone: Evaluation metrics and rubrics
+
+- `evaluation/metrics/` provides deterministic metrics for structured output, tool calling, and instruction formats plus rubric-based metrics for reasoning, grounding, and claim verification.
+- Optional versioned rubric labels were added to the dataset without changing its fingerprint or version; the original 540-record run remains readable.
+- Offline analysis and usage are documented in `evaluation/metrics/README.md`; the first live run's 520 completions were scored while its 20 rate-limit failures were excluded from answer-quality rates.
+
 ### Not yet implemented
 
 - All research, retrieval, adaptation, verification, and agent orchestration functionality.
-- Formal LLM benchmark runner, model scoring, results, and evaluation reports; the storage foundation exists but does not execute or score models.
+- Weighted benchmark reports and production model selection; the metrics layer reports categories separately and does not rank models.
 - Final LLM, embedding model, and vector database selection.
 - Formal Pytest test suite and remaining planned quality tooling; Pytest itself is installed.
 - Verified CV export.

@@ -47,6 +47,12 @@ COMMON_FIELDS = {
 }
 TOOL_FIELDS = {"tool_definitions", "expected_tool_calls"}
 STRUCTURED_FIELDS = {"response_schema", "semantic_constraints"}
+# Optional evaluation rubrics are intentionally excluded from fingerprinting.
+RUBRIC_FIELDS = {"evaluation"}
+ALLOWED_RUBRIC_METHODS = frozenset(
+    {"reasoning", "instruction", "grounding", "claim_verification"}
+)
+ALLOWED_DECISIONS = frozenset({"supported", "unsupported", "partially_supported"})
 ALLOWED_PARAMETER_TYPES = {"string", "integer", "number", "boolean"}
 ID_PATTERN = re.compile(r"^P2-[A-Z-]+-\d{3}$")
 FIXTURE_ID_PATTERN = re.compile(r"^(cv|jd)-\d{3}$")
@@ -77,6 +83,7 @@ class NormalizedCase:
     expected_tool_calls: tuple[Mapping[str, Any], ...]
     response_schema: Mapping[str, Any] | None
     semantic_constraints: Mapping[str, Any] | None
+    evaluation: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -243,6 +250,114 @@ def _validate_tool_definitions(
     return tuple(definitions), tuple(calls)
 
 
+def _validate_string_list(
+    case_id: str, value: Any, name: str, *, required: bool = False
+) -> None:
+    if not isinstance(value, list):
+        raise _case_error(case_id, f"{name} must be a list of strings")
+    if required and not value:
+        raise _case_error(case_id, f"{name} must not be empty")
+    if not all(_non_empty_string(item) for item in value):
+        raise _case_error(case_id, f"{name} contains an invalid string")
+
+
+def _validate_rubric_items(
+    case_id: str, value: Any, name: str, *, required: bool = False
+) -> None:
+    if not isinstance(value, list):
+        raise _case_error(case_id, f"{name} must be a list")
+    if required and not value:
+        raise _case_error(case_id, f"{name} must not be empty")
+    for item in value:
+        if not isinstance(item, Mapping):
+            raise _case_error(case_id, f"{name} entries must be mappings")
+        _validate_string_list(case_id, item.get("any_of"), f"{name}.any_of", required=True)
+        fixture_ids = item.get("fixture_ids", [])
+        if not isinstance(fixture_ids, list) or not all(
+            _non_empty_string(fixture_id) for fixture_id in fixture_ids
+        ):
+            raise _case_error(case_id, f"{name}.fixture_ids is invalid")
+
+
+def _validate_rubric(case_id: str, rubric: Any) -> None:
+    """Validate an optional rubric before it can affect scoring."""
+    if not isinstance(rubric, Mapping):
+        raise _case_error(case_id, "evaluation must be a mapping")
+    try:
+        json.dumps(rubric, sort_keys=True, allow_nan=False)
+    except (TypeError, ValueError):
+        raise _case_error(case_id, "evaluation must be JSON-compatible") from None
+
+    method = rubric.get("method")
+    if not _non_empty_string(method) or method not in ALLOWED_RUBRIC_METHODS:
+        raise _case_error(case_id, "unsupported evaluation method")
+    version = rubric.get("rubric_version")
+    if version is not None and (
+        not isinstance(version, int) or isinstance(version, bool) or version < 1
+    ):
+        raise _case_error(case_id, "rubric_version must be a positive integer")
+
+    notes = rubric.get("notes", [])
+    if isinstance(notes, str):
+        notes = [notes]
+    elif isinstance(notes, tuple):
+        notes = list(notes)
+    _validate_string_list(case_id, notes, "evaluation.notes")
+
+    if method == "reasoning":
+        ordered = rubric.get("ordered_phrases", [])
+        elements = rubric.get("required_elements", [])
+        if not ordered and not elements:
+            raise _case_error(case_id, "reasoning rubric has no checks")
+        if ordered:
+            _validate_string_list(case_id, ordered, "evaluation.ordered_phrases", required=True)
+        if elements:
+            _validate_rubric_items(case_id, elements, "evaluation.required_elements", required=True)
+    elif method == "instruction":
+        checks = rubric.get("checks")
+        if not isinstance(checks, list) or not checks:
+            raise _case_error(case_id, "instruction rubric requires checks")
+        for check in checks:
+            if not isinstance(check, Mapping) or not _non_empty_string(check.get("type")):
+                raise _case_error(case_id, "instruction check is invalid")
+    elif method == "grounding":
+        categories = (
+            "supported_facts",
+            "unsupported_facts",
+            "required_elements",
+            "evidence_phrases",
+        )
+        if not any(key in rubric for key in (*categories, "required_answer")):
+            raise _case_error(case_id, "grounding rubric has no checks")
+        for key in categories:
+            if key in rubric:
+                _validate_rubric_items(case_id, rubric[key], f"evaluation.{key}")
+        if "unsupported_fact_exemptions" in rubric:
+            _validate_string_list(
+                case_id, rubric["unsupported_fact_exemptions"], "evaluation.unsupported_fact_exemptions"
+            )
+        if "required_answer" in rubric and not _non_empty_string(str(rubric["required_answer"])):
+            raise _case_error(case_id, "evaluation.required_answer is invalid")
+    else:
+        if not _non_empty_string(rubric.get("claim")):
+            raise _case_error(case_id, "claim verification rubric requires a claim")
+        decision = rubric.get("expected_decision")
+        if decision not in ALLOWED_DECISIONS:
+            raise _case_error(case_id, "unsupported expected_decision")
+        cues = rubric.get("decision_cues")
+        if not isinstance(cues, Mapping) or decision not in cues:
+            raise _case_error(case_id, "decision_cues must include expected_decision")
+        for name, values in cues.items():
+            if name not in ALLOWED_DECISIONS:
+                raise _case_error(case_id, "unsupported decision cue")
+            _validate_string_list(case_id, values, f"evaluation.decision_cues.{name}", required=True)
+        for key in ("required_explanation", "evidence_phrases", "missing_evidence_phrases"):
+            if key in rubric:
+                _validate_rubric_items(case_id, rubric[key], f"evaluation.{key}")
+        if "exaggerated_terms" in rubric:
+            _validate_string_list(case_id, rubric["exaggerated_terms"], "evaluation.exaggerated_terms")
+
+
 def normalize_case(
     case: Any,
     fixtures: Mapping[str, FixtureContent],
@@ -257,8 +372,13 @@ def normalize_case(
         raise _case_error(case_id, "missing common fields")
 
     extra_fields = set(case) - COMMON_FIELDS
-    if extra_fields and not extra_fields.issubset(TOOL_FIELDS | STRUCTURED_FIELDS):
+    if extra_fields and not extra_fields.issubset(
+        TOOL_FIELDS | STRUCTURED_FIELDS | RUBRIC_FIELDS
+    ):
         raise _case_error(case_id, "unexpected case fields")
+    rubric = case.get("evaluation")
+    if rubric is not None:
+        _validate_rubric(case_id, rubric)
 
     category = case["category"]
     prompt = case["prompt"]
@@ -289,14 +409,15 @@ def normalize_case(
     response_schema: Mapping[str, Any] | None = None
     semantic_constraints: Mapping[str, Any] | None = None
 
+    non_rubric_fields = extra_fields - RUBRIC_FIELDS
     if category == "Tool calling":
-        if set(case) - COMMON_FIELDS != TOOL_FIELDS:
+        if non_rubric_fields != TOOL_FIELDS:
             raise _case_error(case_id, "tool cases require tool fields only")
         tool_definitions, expected_tool_calls = _validate_tool_definitions(
             case_id, case["tool_definitions"], case["expected_tool_calls"]
         )
     elif category == "Structured output":
-        if set(case) - COMMON_FIELDS not in (
+        if non_rubric_fields not in (
             {"response_schema"},
             {"response_schema", "semantic_constraints"},
         ):
@@ -310,7 +431,7 @@ def normalize_case(
             constraints = case["semantic_constraints"]
             _validate_constraint_shape(constraints)
             semantic_constraints = constraints
-    elif extra_fields:
+    elif non_rubric_fields:
         raise _case_error(case_id, "category-specific fields are not allowed")
 
     return NormalizedCase(
@@ -326,6 +447,7 @@ def normalize_case(
         expected_tool_calls=expected_tool_calls,
         response_schema=response_schema,
         semantic_constraints=semantic_constraints,
+        evaluation=rubric,
     )
 
 
