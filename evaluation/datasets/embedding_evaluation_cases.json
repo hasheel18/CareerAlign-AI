@@ -1,0 +1,1857 @@
+{
+  "schema_version": 1,
+  "dataset_id": "embedding-retrieval-v1",
+  "version": 1,
+  "language": "en",
+  "corpus": [
+    {
+      "passage_id": "EMB-P-001",
+      "source_profile_id": "EMB-CV-001",
+      "category": "technical_skills",
+      "text": "Built REST services in Python using FastAPI and PostgreSQL for internal customer lookup."
+    },
+    {
+      "passage_id": "EMB-P-002",
+      "source_profile_id": "EMB-CV-001",
+      "category": "work_experience",
+      "text": "Wrote pytest suites for API endpoints and reduced regression defects in release builds."
+    },
+    {
+      "passage_id": "EMB-P-003",
+      "source_profile_id": "EMB-CV-001",
+      "category": "frameworks_technologies",
+      "text": "Containerized small backend services with Docker and documented local setup steps."
+    },
+    {
+      "passage_id": "EMB-P-004",
+      "source_profile_id": "EMB-CV-001",
+      "category": "projects_achievements",
+      "text": "Designed relational schemas and indexes for read-heavy reporting queries."
+    },
+    {
+      "passage_id": "EMB-P-005",
+      "source_profile_id": "EMB-CV-001",
+      "category": "role_requirements",
+      "text": "Refactored synchronous handlers to use async requests and improved response times."
+    },
+    {
+      "passage_id": "EMB-P-006",
+      "source_profile_id": "EMB-CV-001",
+      "category": "semantic_matching",
+      "text": "Added structured logging and error handling to service endpoints."
+    },
+    {
+      "passage_id": "EMB-P-007",
+      "source_profile_id": "EMB-CV-001",
+      "category": "technical_skills",
+      "text": "Collaborated with frontend developers to define request and response contracts."
+    },
+    {
+      "passage_id": "EMB-P-008",
+      "source_profile_id": "EMB-CV-001",
+      "category": "work_experience",
+      "text": "Maintained scripts for data cleanup and routine operational tasks."
+    },
+    {
+      "passage_id": "EMB-P-009",
+      "source_profile_id": "EMB-CV-001",
+      "category": "frameworks_technologies",
+      "text": "Reviewed pull requests for API consistency and test coverage."
+    },
+    {
+      "passage_id": "EMB-P-010",
+      "source_profile_id": "EMB-CV-001",
+      "category": "projects_achievements",
+      "text": "Migrated legacy endpoints to a newer framework while preserving behavior."
+    },
+    {
+      "passage_id": "EMB-P-011",
+      "source_profile_id": "EMB-CV-002",
+      "category": "technical_skills",
+      "text": "Created recurring dashboards with pandas and matplotlib for weekly sales reporting."
+    },
+    {
+      "passage_id": "EMB-P-012",
+      "source_profile_id": "EMB-CV-002",
+      "category": "work_experience",
+      "text": "Queried relational data with SQL to answer ad hoc business questions."
+    },
+    {
+      "passage_id": "EMB-P-013",
+      "source_profile_id": "EMB-CV-002",
+      "category": "frameworks_technologies",
+      "text": "Validated spreadsheets and documented metric definitions for internal reports."
+    },
+    {
+      "passage_id": "EMB-P-014",
+      "source_profile_id": "EMB-CV-002",
+      "category": "projects_achievements",
+      "text": "Built summary tables to track campaign performance by region."
+    },
+    {
+      "passage_id": "EMB-P-015",
+      "source_profile_id": "EMB-CV-002",
+      "category": "role_requirements",
+      "text": "Used Python scripts to clean missing values before visualization."
+    },
+    {
+      "passage_id": "EMB-P-016",
+      "source_profile_id": "EMB-CV-002",
+      "category": "semantic_matching",
+      "text": "Explained chart choices to nontechnical stakeholders during review meetings."
+    },
+    {
+      "passage_id": "EMB-P-017",
+      "source_profile_id": "EMB-CV-002",
+      "category": "technical_skills",
+      "text": "Automated a monthly report that previously required manual copying."
+    },
+    {
+      "passage_id": "EMB-P-018",
+      "source_profile_id": "EMB-CV-002",
+      "category": "work_experience",
+      "text": "Checked dashboard filters for consistency across teams."
+    },
+    {
+      "passage_id": "EMB-P-019",
+      "source_profile_id": "EMB-CV-002",
+      "category": "frameworks_technologies",
+      "text": "Compared current quarter results with historical baselines."
+    },
+    {
+      "passage_id": "EMB-P-020",
+      "source_profile_id": "EMB-CV-002",
+      "category": "projects_achievements",
+      "text": "Prepared a short briefing on trends observed in the reporting data."
+    },
+    {
+      "passage_id": "EMB-P-021",
+      "source_profile_id": "EMB-CV-003",
+      "category": "technical_skills",
+      "text": "Trained and evaluated Python models for text classification using labeled examples."
+    },
+    {
+      "passage_id": "EMB-P-022",
+      "source_profile_id": "EMB-CV-003",
+      "category": "work_experience",
+      "text": "Tracked experiments and recorded parameters to compare model variants."
+    },
+    {
+      "passage_id": "EMB-P-023",
+      "source_profile_id": "EMB-CV-003",
+      "category": "frameworks_technologies",
+      "text": "Engineered features from raw logs and documented their meaning."
+    },
+    {
+      "passage_id": "EMB-P-024",
+      "source_profile_id": "EMB-CV-003",
+      "category": "projects_achievements",
+      "text": "Compared baseline models and summarized evaluation results for internal review."
+    },
+    {
+      "passage_id": "EMB-P-025",
+      "source_profile_id": "EMB-CV-003",
+      "category": "role_requirements",
+      "text": "Built a small pipeline to retrain models on refreshed data."
+    },
+    {
+      "passage_id": "EMB-P-026",
+      "source_profile_id": "EMB-CV-003",
+      "category": "semantic_matching",
+      "text": "Measured precision and recall to select a threshold for deployment."
+    },
+    {
+      "passage_id": "EMB-P-027",
+      "source_profile_id": "EMB-CV-003",
+      "category": "technical_skills",
+      "text": "Investigated misclassified examples to identify data quality issues."
+    },
+    {
+      "passage_id": "EMB-P-028",
+      "source_profile_id": "EMB-CV-003",
+      "category": "work_experience",
+      "text": "Wrote reusable notebooks for model diagnostics."
+    },
+    {
+      "passage_id": "EMB-P-029",
+      "source_profile_id": "EMB-CV-003",
+      "category": "frameworks_technologies",
+      "text": "Presented model limitations and recommended further data collection."
+    },
+    {
+      "passage_id": "EMB-P-030",
+      "source_profile_id": "EMB-CV-003",
+      "category": "projects_achievements",
+      "text": "Collaborated with engineers to package a model behind a simple service."
+    },
+    {
+      "passage_id": "EMB-P-031",
+      "source_profile_id": "EMB-CV-004",
+      "category": "technical_skills",
+      "text": "Built React interfaces with Vite and Tailwind CSS for an internal tools suite."
+    },
+    {
+      "passage_id": "EMB-P-032",
+      "source_profile_id": "EMB-CV-004",
+      "category": "work_experience",
+      "text": "Improved keyboard accessibility and focus states across shared components."
+    },
+    {
+      "passage_id": "EMB-P-033",
+      "source_profile_id": "EMB-CV-004",
+      "category": "frameworks_technologies",
+      "text": "Reviewed components for readable labels and consistent focus order."
+    },
+    {
+      "passage_id": "EMB-P-034",
+      "source_profile_id": "EMB-CV-004",
+      "category": "projects_achievements",
+      "text": "Created reusable form controls with validation feedback."
+    },
+    {
+      "passage_id": "EMB-P-035",
+      "source_profile_id": "EMB-CV-004",
+      "category": "role_requirements",
+      "text": "Collaborated with designers to translate prototypes into responsive layouts."
+    },
+    {
+      "passage_id": "EMB-P-036",
+      "source_profile_id": "EMB-CV-004",
+      "category": "semantic_matching",
+      "text": "Reduced bundle size by removing unused dependencies."
+    },
+    {
+      "passage_id": "EMB-P-037",
+      "source_profile_id": "EMB-CV-004",
+      "category": "technical_skills",
+      "text": "Added loading and error states to data-driven views."
+    },
+    {
+      "passage_id": "EMB-P-038",
+      "source_profile_id": "EMB-CV-004",
+      "category": "work_experience",
+      "text": "Documented component usage in a small internal style guide."
+    },
+    {
+      "passage_id": "EMB-P-039",
+      "source_profile_id": "EMB-CV-004",
+      "category": "frameworks_technologies",
+      "text": "Fixed layout issues reported by users on narrow screens."
+    },
+    {
+      "passage_id": "EMB-P-040",
+      "source_profile_id": "EMB-CV-004",
+      "category": "projects_achievements",
+      "text": "Worked with backend developers to align request payloads with UI forms."
+    },
+    {
+      "passage_id": "EMB-P-041",
+      "source_profile_id": "EMB-CV-005",
+      "category": "technical_skills",
+      "text": "Deployed containerized services with Kubernetes manifests and health checks."
+    },
+    {
+      "passage_id": "EMB-P-042",
+      "source_profile_id": "EMB-CV-005",
+      "category": "work_experience",
+      "text": "Managed CI pipelines that ran tests and published images."
+    },
+    {
+      "passage_id": "EMB-P-043",
+      "source_profile_id": "EMB-CV-005",
+      "category": "frameworks_technologies",
+      "text": "Provisioned infrastructure with Terraform modules for staging environments."
+    },
+    {
+      "passage_id": "EMB-P-044",
+      "source_profile_id": "EMB-CV-005",
+      "category": "projects_achievements",
+      "text": "Monitored service metrics and configured alerts for latency spikes."
+    },
+    {
+      "passage_id": "EMB-P-045",
+      "source_profile_id": "EMB-CV-005",
+      "category": "role_requirements",
+      "text": "Automated rollbacks for failed deployments."
+    },
+    {
+      "passage_id": "EMB-P-046",
+      "source_profile_id": "EMB-CV-005",
+      "category": "semantic_matching",
+      "text": "Defined resource limits and requests for production workloads."
+    },
+    {
+      "passage_id": "EMB-P-047",
+      "source_profile_id": "EMB-CV-005",
+      "category": "technical_skills",
+      "text": "Maintained runbooks for common operational incidents."
+    },
+    {
+      "passage_id": "EMB-P-048",
+      "source_profile_id": "EMB-CV-005",
+      "category": "work_experience",
+      "text": "Integrated secret injection through the deployment pipeline."
+    },
+    {
+      "passage_id": "EMB-P-049",
+      "source_profile_id": "EMB-CV-005",
+      "category": "frameworks_technologies",
+      "text": "Tuned container images to shorten deployment time."
+    },
+    {
+      "passage_id": "EMB-P-050",
+      "source_profile_id": "EMB-CV-005",
+      "category": "projects_achievements",
+      "text": "Reviewed access policies for deployment credentials."
+    },
+    {
+      "passage_id": "EMB-P-051",
+      "source_profile_id": "EMB-CV-006",
+      "category": "technical_skills",
+      "text": "Developed Android screens in Kotlin with REST API integration."
+    },
+    {
+      "passage_id": "EMB-P-052",
+      "source_profile_id": "EMB-CV-006",
+      "category": "work_experience",
+      "text": "Stored offline draft data locally with SQLite."
+    },
+    {
+      "passage_id": "EMB-P-053",
+      "source_profile_id": "EMB-CV-006",
+      "category": "frameworks_technologies",
+      "text": "Implemented navigation flows and input validation for mobile forms."
+    },
+    {
+      "passage_id": "EMB-P-054",
+      "source_profile_id": "EMB-CV-006",
+      "category": "projects_achievements",
+      "text": "Handled background tasks and notifications for scheduled reminders."
+    },
+    {
+      "passage_id": "EMB-P-055",
+      "source_profile_id": "EMB-CV-006",
+      "category": "role_requirements",
+      "text": "Optimized list rendering for low-end devices."
+    },
+    {
+      "passage_id": "EMB-P-056",
+      "source_profile_id": "EMB-CV-006",
+      "category": "semantic_matching",
+      "text": "Integrated crash reporting and analyzed stability trends."
+    },
+    {
+      "passage_id": "EMB-P-057",
+      "source_profile_id": "EMB-CV-006",
+      "category": "technical_skills",
+      "text": "Localized interface strings for two supported languages."
+    },
+    {
+      "passage_id": "EMB-P-058",
+      "source_profile_id": "EMB-CV-006",
+      "category": "work_experience",
+      "text": "Coordinated with designers on touch targets and gesture behavior."
+    },
+    {
+      "passage_id": "EMB-P-059",
+      "source_profile_id": "EMB-CV-006",
+      "category": "frameworks_technologies",
+      "text": "Fixed a regression in session handling after app restart."
+    },
+    {
+      "passage_id": "EMB-P-060",
+      "source_profile_id": "EMB-CV-006",
+      "category": "projects_achievements",
+      "text": "Published internal builds for stakeholder testing."
+    },
+    {
+      "passage_id": "EMB-P-061",
+      "source_profile_id": "EMB-CV-007",
+      "category": "technical_skills",
+      "text": "Performed threat modeling for a customer-facing web service."
+    },
+    {
+      "passage_id": "EMB-P-062",
+      "source_profile_id": "EMB-CV-007",
+      "category": "work_experience",
+      "text": "Ran vulnerability scans and tracked remediation of found issues."
+    },
+    {
+      "passage_id": "EMB-P-063",
+      "source_profile_id": "EMB-CV-007",
+      "category": "frameworks_technologies",
+      "text": "Configured identity and access controls with least privilege."
+    },
+    {
+      "passage_id": "EMB-P-064",
+      "source_profile_id": "EMB-CV-007",
+      "category": "projects_achievements",
+      "text": "Analyzed security alerts from a log monitoring platform."
+    },
+    {
+      "passage_id": "EMB-P-065",
+      "source_profile_id": "EMB-CV-007",
+      "category": "role_requirements",
+      "text": "Reviewed dependency versions for known vulnerabilities."
+    },
+    {
+      "passage_id": "EMB-P-066",
+      "source_profile_id": "EMB-CV-007",
+      "category": "semantic_matching",
+      "text": "Wrote secure coding guidance for internal developers."
+    },
+    {
+      "passage_id": "EMB-P-067",
+      "source_profile_id": "EMB-CV-007",
+      "category": "technical_skills",
+      "text": "Participated in incident response drills and documented findings."
+    },
+    {
+      "passage_id": "EMB-P-068",
+      "source_profile_id": "EMB-CV-007",
+      "category": "work_experience",
+      "text": "Tested authentication flows for token expiry behavior."
+    },
+    {
+      "passage_id": "EMB-P-069",
+      "source_profile_id": "EMB-CV-007",
+      "category": "frameworks_technologies",
+      "text": "Segregated environments to limit production access."
+    },
+    {
+      "passage_id": "EMB-P-070",
+      "source_profile_id": "EMB-CV-007",
+      "category": "projects_achievements",
+      "text": "Summarized audit findings for engineering leadership."
+    },
+    {
+      "passage_id": "EMB-P-071",
+      "source_profile_id": "EMB-CV-008",
+      "category": "technical_skills",
+      "text": "Conducted user interviews to understand workflow pain points."
+    },
+    {
+      "passage_id": "EMB-P-072",
+      "source_profile_id": "EMB-CV-008",
+      "category": "work_experience",
+      "text": "Created low-fidelity prototypes and tested them with participants."
+    },
+    {
+      "passage_id": "EMB-P-073",
+      "source_profile_id": "EMB-CV-008",
+      "category": "frameworks_technologies",
+      "text": "Ran usability sessions and summarized recurring observations."
+    },
+    {
+      "passage_id": "EMB-P-074",
+      "source_profile_id": "EMB-CV-008",
+      "category": "projects_achievements",
+      "text": "Mapped user journeys across several product touchpoints."
+    },
+    {
+      "passage_id": "EMB-P-075",
+      "source_profile_id": "EMB-CV-008",
+      "category": "role_requirements",
+      "text": "Prioritized accessibility improvements based on observed barriers."
+    },
+    {
+      "passage_id": "EMB-P-076",
+      "source_profile_id": "EMB-CV-008",
+      "category": "semantic_matching",
+      "text": "Maintained a design library of components and patterns."
+    },
+    {
+      "passage_id": "EMB-P-077",
+      "source_profile_id": "EMB-CV-008",
+      "category": "technical_skills",
+      "text": "Collaborated with engineers to clarify interaction details."
+    },
+    {
+      "passage_id": "EMB-P-078",
+      "source_profile_id": "EMB-CV-008",
+      "category": "work_experience",
+      "text": "Analyzed support tickets to identify confusing interface labels."
+    },
+    {
+      "passage_id": "EMB-P-079",
+      "source_profile_id": "EMB-CV-008",
+      "category": "frameworks_technologies",
+      "text": "Prepared research readouts for product planning meetings."
+    },
+    {
+      "passage_id": "EMB-P-080",
+      "source_profile_id": "EMB-CV-008",
+      "category": "projects_achievements",
+      "text": "Refined copy for form instructions and error messages."
+    },
+    {
+      "passage_id": "EMB-P-081",
+      "source_profile_id": "EMB-CV-009",
+      "category": "technical_skills",
+      "text": "Built automated test suites with pytest and Selenium for web flows."
+    },
+    {
+      "passage_id": "EMB-P-082",
+      "source_profile_id": "EMB-CV-009",
+      "category": "work_experience",
+      "text": "Triaged defects and wrote clear reproduction steps."
+    },
+    {
+      "passage_id": "EMB-P-083",
+      "source_profile_id": "EMB-CV-009",
+      "category": "frameworks_technologies",
+      "text": "Added regression checks to continuous integration pipelines."
+    },
+    {
+      "passage_id": "EMB-P-084",
+      "source_profile_id": "EMB-CV-009",
+      "category": "projects_achievements",
+      "text": "Verified API behavior against documented response contracts."
+    },
+    {
+      "passage_id": "EMB-P-085",
+      "source_profile_id": "EMB-CV-009",
+      "category": "role_requirements",
+      "text": "Maintained a test matrix covering common browsers and screen sizes."
+    },
+    {
+      "passage_id": "EMB-P-086",
+      "source_profile_id": "EMB-CV-009",
+      "category": "semantic_matching",
+      "text": "Investigated flaky tests and stabilized the suite."
+    },
+    {
+      "passage_id": "EMB-P-087",
+      "source_profile_id": "EMB-CV-009",
+      "category": "technical_skills",
+      "text": "Reviewed acceptance criteria before release planning."
+    },
+    {
+      "passage_id": "EMB-P-088",
+      "source_profile_id": "EMB-CV-009",
+      "category": "work_experience",
+      "text": "Documented known issues for release notes."
+    },
+    {
+      "passage_id": "EMB-P-089",
+      "source_profile_id": "EMB-CV-009",
+      "category": "frameworks_technologies",
+      "text": "Coordinated smoke tests after deployment windows."
+    },
+    {
+      "passage_id": "EMB-P-090",
+      "source_profile_id": "EMB-CV-009",
+      "category": "projects_achievements",
+      "text": "Suggested test cases based on observed user workflows."
+    },
+    {
+      "passage_id": "EMB-P-091",
+      "source_profile_id": "EMB-CV-010",
+      "category": "technical_skills",
+      "text": "Built ETL jobs that loaded event data into a warehouse."
+    },
+    {
+      "passage_id": "EMB-P-092",
+      "source_profile_id": "EMB-CV-010",
+      "category": "work_experience",
+      "text": "Orchestrated scheduled data workflows with Airflow."
+    },
+    {
+      "passage_id": "EMB-P-093",
+      "source_profile_id": "EMB-CV-010",
+      "category": "frameworks_technologies",
+      "text": "Processed large datasets with Spark and validated output counts."
+    },
+    {
+      "passage_id": "EMB-P-094",
+      "source_profile_id": "EMB-CV-010",
+      "category": "projects_achievements",
+      "text": "Modeled warehouse tables for analytics consumption."
+    },
+    {
+      "passage_id": "EMB-P-095",
+      "source_profile_id": "EMB-CV-010",
+      "category": "role_requirements",
+      "text": "Monitored pipeline failures and added retry handling."
+    },
+    {
+      "passage_id": "EMB-P-096",
+      "source_profile_id": "EMB-CV-010",
+      "category": "semantic_matching",
+      "text": "Improved partitioning to reduce query scan time."
+    },
+    {
+      "passage_id": "EMB-P-097",
+      "source_profile_id": "EMB-CV-010",
+      "category": "technical_skills",
+      "text": "Documented source-to-target mappings for analysts."
+    },
+    {
+      "passage_id": "EMB-P-098",
+      "source_profile_id": "EMB-CV-010",
+      "category": "work_experience",
+      "text": "Checked data quality rules before publishing tables."
+    },
+    {
+      "passage_id": "EMB-P-099",
+      "source_profile_id": "EMB-CV-010",
+      "category": "frameworks_technologies",
+      "text": "Migrated legacy jobs to a managed workflow scheduler."
+    },
+    {
+      "passage_id": "EMB-P-100",
+      "source_profile_id": "EMB-CV-010",
+      "category": "projects_achievements",
+      "text": "Collaborated with analysts to refine metric definitions."
+    },
+    {
+      "passage_id": "EMB-P-101",
+      "source_profile_id": "EMB-CV-011",
+      "category": "technical_skills",
+      "text": "Wrote API reference pages with request examples and response fields."
+    },
+    {
+      "passage_id": "EMB-P-102",
+      "source_profile_id": "EMB-CV-011",
+      "category": "work_experience",
+      "text": "Created onboarding tutorials for new developers."
+    },
+    {
+      "passage_id": "EMB-P-103",
+      "source_profile_id": "EMB-CV-011",
+      "category": "frameworks_technologies",
+      "text": "Maintained a style guide for consistent terminology."
+    },
+    {
+      "passage_id": "EMB-P-104",
+      "source_profile_id": "EMB-CV-011",
+      "category": "projects_achievements",
+      "text": "Updated developer portal content after interface changes."
+    },
+    {
+      "passage_id": "EMB-P-105",
+      "source_profile_id": "EMB-CV-011",
+      "category": "role_requirements",
+      "text": "Edited release notes for clarity and accuracy."
+    },
+    {
+      "passage_id": "EMB-P-106",
+      "source_profile_id": "EMB-CV-011",
+      "category": "semantic_matching",
+      "text": "Collected feedback from readers to improve documentation."
+    },
+    {
+      "passage_id": "EMB-P-107",
+      "source_profile_id": "EMB-CV-011",
+      "category": "technical_skills",
+      "text": "Documented common troubleshooting steps for integration errors."
+    },
+    {
+      "passage_id": "EMB-P-108",
+      "source_profile_id": "EMB-CV-011",
+      "category": "work_experience",
+      "text": "Reviewed sample code snippets for correctness."
+    },
+    {
+      "passage_id": "EMB-P-109",
+      "source_profile_id": "EMB-CV-011",
+      "category": "frameworks_technologies",
+      "text": "Organized navigation for a growing documentation site."
+    },
+    {
+      "passage_id": "EMB-P-110",
+      "source_profile_id": "EMB-CV-011",
+      "category": "projects_achievements",
+      "text": "Translated technical explanations into shorter procedural guides."
+    },
+    {
+      "passage_id": "EMB-P-111",
+      "source_profile_id": "EMB-CV-012",
+      "category": "technical_skills",
+      "text": "Developed firmware in C for a sensor module with tight memory limits."
+    },
+    {
+      "passage_id": "EMB-P-112",
+      "source_profile_id": "EMB-CV-012",
+      "category": "work_experience",
+      "text": "Worked with a real-time operating system to schedule periodic tasks."
+    },
+    {
+      "passage_id": "EMB-P-113",
+      "source_profile_id": "EMB-CV-012",
+      "category": "frameworks_technologies",
+      "text": "Integrated sensor readings and validated them against calibration data."
+    },
+    {
+      "passage_id": "EMB-P-114",
+      "source_profile_id": "EMB-CV-012",
+      "category": "projects_achievements",
+      "text": "Wrote unit tests for hardware abstraction functions."
+    },
+    {
+      "passage_id": "EMB-P-115",
+      "source_profile_id": "EMB-CV-012",
+      "category": "role_requirements",
+      "text": "Debugged timing issues using a logic analyzer."
+    },
+    {
+      "passage_id": "EMB-P-116",
+      "source_profile_id": "EMB-CV-012",
+      "category": "semantic_matching",
+      "text": "Reduced power consumption through sleep states."
+    },
+    {
+      "passage_id": "EMB-P-117",
+      "source_profile_id": "EMB-CV-012",
+      "category": "technical_skills",
+      "text": "Documented board setup and flashing steps."
+    },
+    {
+      "passage_id": "EMB-P-118",
+      "source_profile_id": "EMB-CV-012",
+      "category": "work_experience",
+      "text": "Reviewed safety constraints for device updates."
+    },
+    {
+      "passage_id": "EMB-P-119",
+      "source_profile_id": "EMB-CV-012",
+      "category": "frameworks_technologies",
+      "text": "Coordinated with hardware engineers on interface changes."
+    },
+    {
+      "passage_id": "EMB-P-120",
+      "source_profile_id": "EMB-CV-012",
+      "category": "projects_achievements",
+      "text": "Verified firmware behavior across several prototype boards."
+    }
+  ],
+  "queries": [
+    {
+      "query_id": "EMB-Q-001",
+      "category": "technical_skills",
+      "text": "Find someone comfortable designing HTTP APIs with a Python web framework and relational storage."
+    },
+    {
+      "query_id": "EMB-Q-002",
+      "category": "technical_skills",
+      "text": "Who has hands-on experience writing automated checks for code and API behavior?"
+    },
+    {
+      "query_id": "EMB-Q-003",
+      "category": "technical_skills",
+      "text": "Need candidate able to work with spreadsheet-style data preparation in Python."
+    },
+    {
+      "query_id": "EMB-Q-004",
+      "category": "technical_skills",
+      "text": "Which profile shows practical SQL querying for business questions?"
+    },
+    {
+      "query_id": "EMB-Q-005",
+      "category": "technical_skills",
+      "text": "Look for evidence of Python model training and evaluation."
+    },
+    {
+      "query_id": "EMB-Q-006",
+      "category": "technical_skills",
+      "text": "Who can prepare input variables for machine learning work?"
+    },
+    {
+      "query_id": "EMB-Q-007",
+      "category": "technical_skills",
+      "text": "Find experience with C programming under resource constraints."
+    },
+    {
+      "query_id": "EMB-Q-008",
+      "category": "work_experience",
+      "text": "Who has worked on backend service delivery in an engineering role?"
+    },
+    {
+      "query_id": "EMB-Q-009",
+      "category": "work_experience",
+      "text": "Describe experience owning recurring analytics reports."
+    },
+    {
+      "query_id": "EMB-Q-010",
+      "category": "work_experience",
+      "text": "Find someone who has shipped machine learning experiments to a usable service."
+    },
+    {
+      "query_id": "EMB-Q-011",
+      "category": "work_experience",
+      "text": "Who has practical frontend product work with packaged builds?"
+    },
+    {
+      "query_id": "EMB-Q-012",
+      "category": "work_experience",
+      "text": "Need evidence of deployment and operational ownership."
+    },
+    {
+      "query_id": "EMB-Q-013",
+      "category": "work_experience",
+      "text": "Who has worked directly with mobile app release cycles?"
+    },
+    {
+      "query_id": "EMB-Q-014",
+      "category": "work_experience",
+      "text": "Find a candidate with documentation ownership after product changes."
+    },
+    {
+      "query_id": "EMB-Q-015",
+      "category": "frameworks_technologies",
+      "text": "Which profiles mention component-based user interface libraries and build tooling?"
+    },
+    {
+      "query_id": "EMB-Q-016",
+      "category": "frameworks_technologies",
+      "text": "Who has configured workflow orchestration for scheduled jobs?"
+    },
+    {
+      "query_id": "EMB-Q-017",
+      "category": "frameworks_technologies",
+      "text": "Find container platform experience with declarative manifests."
+    },
+    {
+      "query_id": "EMB-Q-018",
+      "category": "frameworks_technologies",
+      "text": "Who has used a Python test automation library for browser flows?"
+    },
+    {
+      "query_id": "EMB-Q-019",
+      "category": "frameworks_technologies",
+      "text": "Need infrastructure-as-code tooling experience."
+    },
+    {
+      "query_id": "EMB-Q-020",
+      "category": "frameworks_technologies",
+      "text": "Which evidence mentions a data processing engine for large datasets?"
+    },
+    {
+      "query_id": "EMB-Q-021",
+      "category": "frameworks_technologies",
+      "text": "Find familiarity with a mobile UI toolkit for native applications."
+    },
+    {
+      "query_id": "EMB-Q-022",
+      "category": "projects_achievements",
+      "text": "Who has delivered reporting dashboards that stakeholders reused regularly?"
+    },
+    {
+      "query_id": "EMB-Q-023",
+      "category": "projects_achievements",
+      "text": "Find project evidence around reducing slow web page delivery."
+    },
+    {
+      "query_id": "EMB-Q-024",
+      "category": "projects_achievements",
+      "text": "Which profile describes a model comparison effort with written conclusions?"
+    },
+    {
+      "query_id": "EMB-Q-025",
+      "category": "projects_achievements",
+      "text": "Who has improved reliability of release pipelines?"
+    },
+    {
+      "query_id": "EMB-Q-026",
+      "category": "projects_achievements",
+      "text": "Find evidence of research summarized for product planning."
+    },
+    {
+      "query_id": "EMB-Q-027",
+      "category": "projects_achievements",
+      "text": "Who has built reusable interface pieces adopted by other developers?"
+    },
+    {
+      "query_id": "EMB-Q-028",
+      "category": "projects_achievements",
+      "text": "Which candidate reduced manual effort through automation?"
+    },
+    {
+      "query_id": "EMB-Q-029",
+      "category": "role_requirements",
+      "text": "For a cloud platform role, who has container orchestration and monitoring experience?"
+    },
+    {
+      "query_id": "EMB-Q-030",
+      "category": "role_requirements",
+      "text": "For a security operations role, who has alert triage and access control background?"
+    },
+    {
+      "query_id": "EMB-Q-031",
+      "category": "role_requirements",
+      "text": "For a data engineering role, who can build and monitor warehouse pipelines?"
+    },
+    {
+      "query_id": "EMB-Q-032",
+      "category": "role_requirements",
+      "text": "For a frontend role, who has accessibility and responsive layout evidence?"
+    },
+    {
+      "query_id": "EMB-Q-033",
+      "category": "role_requirements",
+      "text": "For a QA automation role, who owns test suites in CI?"
+    },
+    {
+      "query_id": "EMB-Q-034",
+      "category": "role_requirements",
+      "text": "For a technical writing role, who maintains reference material and tutorials?"
+    },
+    {
+      "query_id": "EMB-Q-035",
+      "category": "semantic_matching",
+      "text": "Which candidate helped people understand a product by writing clear guidance?"
+    },
+    {
+      "query_id": "EMB-Q-036",
+      "category": "semantic_matching",
+      "text": "Find evidence of someone resolving ambiguity between design intent and implementation."
+    },
+    {
+      "query_id": "EMB-Q-037",
+      "category": "semantic_matching",
+      "text": "Who has worked under constraints where speed or size mattered?"
+    },
+    {
+      "query_id": "EMB-Q-038",
+      "category": "semantic_matching",
+      "text": "Which profile shows collaboration across engineering and non-engineering partners?"
+    },
+    {
+      "query_id": "EMB-Q-039",
+      "category": "semantic_matching",
+      "text": "Find evidence of improving a process after observing failures."
+    },
+    {
+      "query_id": "EMB-Q-040",
+      "category": "semantic_matching",
+      "text": "Who has validated results before sharing them with others?"
+    }
+  ],
+  "relevance_judgments": [
+    {
+      "query_id": "EMB-Q-001",
+      "passage_id": "EMB-P-001",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-001",
+      "passage_id": "EMB-P-010",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-001",
+      "passage_id": "EMB-P-004",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-001",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-002",
+      "passage_id": "EMB-P-002",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-002",
+      "passage_id": "EMB-P-081",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-002",
+      "passage_id": "EMB-P-086",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-002",
+      "passage_id": "EMB-P-011",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-003",
+      "passage_id": "EMB-P-011",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-003",
+      "passage_id": "EMB-P-015",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-003",
+      "passage_id": "EMB-P-013",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-003",
+      "passage_id": "EMB-P-092",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-003",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-004",
+      "passage_id": "EMB-P-012",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-004",
+      "passage_id": "EMB-P-094",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-004",
+      "passage_id": "EMB-P-004",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-004",
+      "passage_id": "EMB-P-020",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-004",
+      "passage_id": "EMB-P-051",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-005",
+      "passage_id": "EMB-P-021",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-005",
+      "passage_id": "EMB-P-025",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-005",
+      "passage_id": "EMB-P-024",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-005",
+      "passage_id": "EMB-P-026",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-005",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-006",
+      "passage_id": "EMB-P-023",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-006",
+      "passage_id": "EMB-P-021",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-006",
+      "passage_id": "EMB-P-011",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-007",
+      "passage_id": "EMB-P-111",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-007",
+      "passage_id": "EMB-P-114",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-007",
+      "passage_id": "EMB-P-112",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-007",
+      "passage_id": "EMB-P-001",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-008",
+      "passage_id": "EMB-P-001",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-008",
+      "passage_id": "EMB-P-010",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-008",
+      "passage_id": "EMB-P-007",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-008",
+      "passage_id": "EMB-P-003",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-008",
+      "passage_id": "EMB-P-009",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-008",
+      "passage_id": "EMB-P-071",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-009",
+      "passage_id": "EMB-P-011",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-009",
+      "passage_id": "EMB-P-017",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-009",
+      "passage_id": "EMB-P-019",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-009",
+      "passage_id": "EMB-P-020",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-009",
+      "passage_id": "EMB-P-101",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-010",
+      "passage_id": "EMB-P-030",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-010",
+      "passage_id": "EMB-P-025",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-010",
+      "passage_id": "EMB-P-027",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-010",
+      "passage_id": "EMB-P-002",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-011",
+      "passage_id": "EMB-P-031",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-011",
+      "passage_id": "EMB-P-034",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-011",
+      "passage_id": "EMB-P-040",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-011",
+      "passage_id": "EMB-P-111",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-012",
+      "passage_id": "EMB-P-041",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-012",
+      "passage_id": "EMB-P-042",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-012",
+      "passage_id": "EMB-P-044",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-012",
+      "passage_id": "EMB-P-047",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-012",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-013",
+      "passage_id": "EMB-P-051",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-013",
+      "passage_id": "EMB-P-060",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-013",
+      "passage_id": "EMB-P-056",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-013",
+      "passage_id": "EMB-P-012",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-014",
+      "passage_id": "EMB-P-104",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-014",
+      "passage_id": "EMB-P-105",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-014",
+      "passage_id": "EMB-P-101",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-014",
+      "passage_id": "EMB-P-021",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-015",
+      "passage_id": "EMB-P-031",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-015",
+      "passage_id": "EMB-P-038",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-015",
+      "passage_id": "EMB-P-035",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-015",
+      "passage_id": "EMB-P-041",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-016",
+      "passage_id": "EMB-P-092",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-016",
+      "passage_id": "EMB-P-099",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-016",
+      "passage_id": "EMB-P-093",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-016",
+      "passage_id": "EMB-P-042",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-017",
+      "passage_id": "EMB-P-041",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-017",
+      "passage_id": "EMB-P-046",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-017",
+      "passage_id": "EMB-P-043",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-017",
+      "passage_id": "EMB-P-003",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-017",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-018",
+      "passage_id": "EMB-P-081",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-018",
+      "passage_id": "EMB-P-083",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-018",
+      "passage_id": "EMB-P-002",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-018",
+      "passage_id": "EMB-P-011",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-019",
+      "passage_id": "EMB-P-043",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-019",
+      "passage_id": "EMB-P-050",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-019",
+      "passage_id": "EMB-P-049",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-019",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-020",
+      "passage_id": "EMB-P-093",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-020",
+      "passage_id": "EMB-P-096",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-020",
+      "passage_id": "EMB-P-091",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-020",
+      "passage_id": "EMB-P-021",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-021",
+      "passage_id": "EMB-P-051",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-021",
+      "passage_id": "EMB-P-053",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-021",
+      "passage_id": "EMB-P-058",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-021",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-022",
+      "passage_id": "EMB-P-011",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-022",
+      "passage_id": "EMB-P-017",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-022",
+      "passage_id": "EMB-P-014",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-022",
+      "passage_id": "EMB-P-019",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-022",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-023",
+      "passage_id": "EMB-P-036",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-023",
+      "passage_id": "EMB-P-055",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-023",
+      "passage_id": "EMB-P-005",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-023",
+      "passage_id": "EMB-P-116",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-024",
+      "passage_id": "EMB-P-024",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-024",
+      "passage_id": "EMB-P-029",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-024",
+      "passage_id": "EMB-P-022",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-024",
+      "passage_id": "EMB-P-012",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-025",
+      "passage_id": "EMB-P-042",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-025",
+      "passage_id": "EMB-P-045",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-025",
+      "passage_id": "EMB-P-086",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-025",
+      "passage_id": "EMB-P-083",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-025",
+      "passage_id": "EMB-P-002",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-026",
+      "passage_id": "EMB-P-071",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-026",
+      "passage_id": "EMB-P-079",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-026",
+      "passage_id": "EMB-P-073",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-026",
+      "passage_id": "EMB-P-101",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-027",
+      "passage_id": "EMB-P-033",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-027",
+      "passage_id": "EMB-P-038",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-027",
+      "passage_id": "EMB-P-076",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-027",
+      "passage_id": "EMB-P-081",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-028",
+      "passage_id": "EMB-P-017",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-028",
+      "passage_id": "EMB-P-045",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-028",
+      "passage_id": "EMB-P-099",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-028",
+      "passage_id": "EMB-P-107",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-028",
+      "passage_id": "EMB-P-071",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-029",
+      "passage_id": "EMB-P-041",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-029",
+      "passage_id": "EMB-P-044",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-029",
+      "passage_id": "EMB-P-003",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-029",
+      "passage_id": "EMB-P-043",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-029",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-030",
+      "passage_id": "EMB-P-063",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-030",
+      "passage_id": "EMB-P-064",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-030",
+      "passage_id": "EMB-P-062",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-030",
+      "passage_id": "EMB-P-067",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-030",
+      "passage_id": "EMB-P-044",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-031",
+      "passage_id": "EMB-P-091",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-031",
+      "passage_id": "EMB-P-092",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-031",
+      "passage_id": "EMB-P-095",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-031",
+      "passage_id": "EMB-P-094",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-031",
+      "passage_id": "EMB-P-011",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-032",
+      "passage_id": "EMB-P-032",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-032",
+      "passage_id": "EMB-P-039",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-032",
+      "passage_id": "EMB-P-033",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-032",
+      "passage_id": "EMB-P-035",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-032",
+      "passage_id": "EMB-P-111",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-033",
+      "passage_id": "EMB-P-081",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-033",
+      "passage_id": "EMB-P-083",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-033",
+      "passage_id": "EMB-P-082",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-033",
+      "passage_id": "EMB-P-002",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-034",
+      "passage_id": "EMB-P-101",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-034",
+      "passage_id": "EMB-P-102",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-034",
+      "passage_id": "EMB-P-104",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-034",
+      "passage_id": "EMB-P-020",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-035",
+      "passage_id": "EMB-P-101",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-035",
+      "passage_id": "EMB-P-110",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-035",
+      "passage_id": "EMB-P-107",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-035",
+      "passage_id": "EMB-P-105",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-035",
+      "passage_id": "EMB-P-016",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-035",
+      "passage_id": "EMB-P-111",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-036",
+      "passage_id": "EMB-P-035",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-036",
+      "passage_id": "EMB-P-077",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-036",
+      "passage_id": "EMB-P-078",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-036",
+      "passage_id": "EMB-P-092",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-037",
+      "passage_id": "EMB-P-036",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-037",
+      "passage_id": "EMB-P-116",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-037",
+      "passage_id": "EMB-P-055",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-037",
+      "passage_id": "EMB-P-005",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-037",
+      "passage_id": "EMB-P-049",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-037",
+      "passage_id": "EMB-P-011",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-038",
+      "passage_id": "EMB-P-016",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-038",
+      "passage_id": "EMB-P-070",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-038",
+      "passage_id": "EMB-P-077",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-038",
+      "passage_id": "EMB-P-119",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-038",
+      "passage_id": "EMB-P-040",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-038",
+      "passage_id": "EMB-P-079",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-038",
+      "passage_id": "EMB-P-030",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-039",
+      "passage_id": "EMB-P-045",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-039",
+      "passage_id": "EMB-P-086",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-039",
+      "passage_id": "EMB-P-095",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-039",
+      "passage_id": "EMB-P-026",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-039",
+      "passage_id": "EMB-P-088",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-039",
+      "passage_id": "EMB-P-031",
+      "relevance": 0
+    },
+    {
+      "query_id": "EMB-Q-040",
+      "passage_id": "EMB-P-024",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-040",
+      "passage_id": "EMB-P-098",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-040",
+      "passage_id": "EMB-P-114",
+      "relevance": 2
+    },
+    {
+      "query_id": "EMB-Q-040",
+      "passage_id": "EMB-P-013",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-040",
+      "passage_id": "EMB-P-070",
+      "relevance": 1
+    },
+    {
+      "query_id": "EMB-Q-040",
+      "passage_id": "EMB-P-051",
+      "relevance": 0
+    }
+  ]
+}

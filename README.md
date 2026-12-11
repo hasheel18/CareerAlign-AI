@@ -203,11 +203,13 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 │   └── investigations/
 │       └── gemini_connectivity_investigation.md
 ├── evaluation/
-│   ├── datasets/.gitkeep
+│   ├── datasets/…
 │   ├── metrics/.gitkeep
 │   └── results/.gitkeep
 ├── experiments/
-│   ├── embedding_evaluation/.gitkeep
+│   ├── embedding_evaluation/
+│   │   ├── README.md
+│   │   └── dataset.py
 │   ├── llm_evaluation/
 │   │   ├── .gitkeep
 │   │   └── check_connectivity.py
@@ -218,13 +220,13 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 
 ## Development roadmap
 
-Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phases 3–15 are pending. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the next milestone is synthetic evaluation dataset design.
+Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phase 3A (embedding evaluation dataset) is completed and reviewed, with Phase 3B pending; Phases 4–15 are pending. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the next milestone is synthetic evaluation dataset design.
 
 | Phase | Name | Status |
 |---:|---|---|
 | 1 | Project initialization | Completed |
 | 2 | LLM evaluation | In progress |
-| 3 | Embedding model evaluation | Pending |
+| 3 | Embedding model evaluation | In progress |
 | 4 | Vector database evaluation | Pending |
 | 5 | LangGraph fundamentals | Pending |
 | 6 | Data processing and ingestion | Pending |
