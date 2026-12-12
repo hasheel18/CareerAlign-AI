@@ -267,3 +267,130 @@ and profile distribution, ID validity and uniqueness, English-only text,
 reference integrity, duplicate judgments, grade validity, coverage of relevant
 and strongly relevant passages, and fingerprint determinism/sensitivity.
 Invalid-dataset cases use in-memory copies of the document.
+
+---
+
+## Phase 3B: benchmark execution and results
+
+### Experimental setup
+
+- **Dataset:** 120 passages, 40 queries, 185 relevance judgments (90 grade-2,
+  55 grade-1, 40 explicit grade-0); closed-world relevance. Approved fingerprint:
+  `emb-0f9ea5242a8a65554aca4c8168989a00654024898d06abf68a12c4969dade9c2`.
+- **Models and exact revisions (pinned `main` commit SHAs):**
+  - `sentence-transformers/all-MiniLM-L6-v2` —
+    `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`
+  - `intfloat/e5-small-v2` —
+    `ffb93f3bd4047442299a41ebb6fa998a38507c52`
+  - `BAAI/bge-small-en-v1.5` —
+    `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`
+- **Backend and execution:** `sentence-transformers`, CPU only (`device="cpu"`),
+  one fixed BLAS thread per process, three fresh OS processes per model, three
+  measured inference repetitions plus fixed warm-up, 25 ms RSS sampling target.
+- **Runtime environment recorded in every run:** Python 3.13.5 (CPython),
+  Windows-11-10.0.26300-SP0, Intel64 Family 6 Model 154 Stepping 4 GenuineIntel
+  (12 logical CPUs), numpy 2.5.5, sentence-transformers 6.3.0, torch 2.15.0,
+  transformers 5.27.1. `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, and
+  `OPENBLAS_NUM_THREADS` were unset; `configured_threads=1`.
+
+### Retrieval methodology
+
+- **Formatting:** MiniLM uses identity formatting for both roles. E5 uses
+  `"query: "` and `"passage: "` prefixes. BGE uses the query instruction
+  `"Represent this sentence for searching relevant passages: "` with no passage
+  instruction. Formatting is applied at encoding time; stored dataset text is
+  never modified.
+- **Vectors and similarity:** embeddings are L2-normalized, then cosine
+  similarity is computed with NumPy matrix multiplication (`query × passageᵀ`).
+  Zero-norm, non-finite, and mismatched-dimension embeddings are rejected.
+- **Ranking:** passages are sorted by descending similarity with ascending
+  `passage_id` as the deterministic tie-breaker; ranks are sequential.
+- **Relevance:** closed-world grades from the Phase 3A judgments; unlisted pairs
+  are grade 0. Explicit grade-0 hard negatives are scored as 0 like unlisted pairs.
+- **Metrics:** nDCG@10 is primary (gain `2^grade − 1`, discount `log2(rank + 1)`,
+  normalized by ideal DCG). Recall@5 and Recall@10, and MRR@10, are reported
+  separately for `grade ≥ 1` and `grade = 2`. Queries whose ideal DCG or relevant
+  count is zero are ineligible and reported with `None` and a zero denominator,
+  never silently scored as zero.
+- **Aggregation:** unweighted macro means over eligible queries; category-level
+  macro summaries use the dataset's query categories. Each metric denominator
+  in the final summaries is 120 (40 queries × 3 repetitions).
+
+### Results (final benchmark group `emb-group-20261212T073906Z-d91f63fb`)
+
+| Metric | MiniLM | E5-small-v2 | BGE-small-en-v1.5 |
+|---|---:|---:|---:|
+| nDCG@10 | 0.5263 | 0.4985 | 0.5275 |
+| Recall@5 (≥1) | 0.4433 | 0.4321 | 0.4092 |
+| Recall@10 (≥1) | 0.6138 | 0.4963 | 0.5700 |
+| MRR@10 (≥1) | 0.6933 | 0.7279 | 0.7244 |
+| Recall@5 (=2) | 0.5479 | 0.5167 | 0.4875 |
+| Recall@10 (=2) | 0.6792 | 0.5792 | 0.6417 |
+| MRR@10 (=2) | 0.5717 | 0.6651 | 0.6543 |
+
+| Model | Mean p50 | Mean p95 | Calls/sec |
+|---|---:|---:|---:|
+| MiniLM | 0.6616 s | 0.6802 s | 1.507 |
+| E5-small-v2 | 1.4314 s | 1.4653 s | 0.697 |
+| BGE-small-en-v1.5 | 1.4603 s | 1.4775 s | 0.689 |
+
+Throughput counts complete retrieval passes per second, not texts per second.
+Warm-up calls were excluded from latency statistics; model loading was timed
+separately from inference.
+
+### Memory results
+
+All nine runs had `H_full > H_preinf`, so each interpretation reports the
+**observed absolute process high-water mark after inference began**; the
+high-water bound case did not occur. `P_sample` is reported separately and is
+never added to a high-water value. Values below are per-run ranges in MiB.
+
+| Model | Observed interval Δ | Samples | `P_sample` | `H_full` |
+|---|---|---:|---:|---:|
+| MiniLM | 25.51–26.47 ms | 77–78 | 527.8–530.2 | 528.1–530.6 |
+| E5-small-v2 | 25.59–25.66 ms | 167–170 | 570.1–574.8 | 570.3–575.2 |
+| BGE-small-en-v1.5 | 25.59–25.69 ms | 166–176 | 571.2–572.8 | 571.2–573.2 |
+
+The 25 ms configured target was met within roughly 0.5–1.5 ms in these runs.
+
+### Memory methodology and limitations
+
+- Measurements are **process-level** (Windows `GetProcessMemoryInfo` working set
+  and peak working set), not model-only memory; they include the interpreter,
+  NumPy, Torch, and Transformers.
+- `H_full` is a monotonic, non-resettable process high-water mark. With
+  `H_full > H_preinf` it is reported as an absolute process high-water after
+  inference began, not as an exact inference-attributable incremental peak.
+  High-water-minus-current-baseline differences are reported only as lifetime
+  differences and are not attributed to inference alone.
+- `P_sample` is the maximum sampled current RSS: an **estimate**. Short-lived
+  peaks between samples can be missed, sampling adds overhead, and the sampler
+  thread can be delayed by native code holding the GIL.
+- Memory figures are environment-specific and depend on platform, library
+  versions, and thread settings.
+
+### Interpretation
+
+- MiniLM was the fastest of the three models; E5-small-v2 had the lowest
+  nDCG@10 in this dataset with latency similar to BGE; BGE-small-en-v1.5
+  had the highest nDCG@10 but was roughly twice as slow as MiniLM. These are
+  trade-offs on one small synthetic benchmark, not a universal ranking.
+- No production model was selected. The dataset is synthetic English prose with
+  author judgments, so these results do not establish general real-world
+  retrieval performance or production readiness.
+- Repeatability claims are limited to this environment. Cross-environment
+  comparability would require identical model revisions, package versions,
+  hardware, thread settings, and sampling configuration.
+
+### Reproducibility
+
+- Final group ID: `emb-group-20261212T073906Z-d91f63fb`.
+- Approved settings: `sentence-transformers` backend, CPU only, one thread,
+  three repetitions per model, 25 ms RSS sampling target, three fresh processes
+  per model, exact revisions listed above.
+- Individual run records and per-model aggregate summaries are stored locally
+  under the Git-ignored `runtime/embedding_evaluation/runs/` and
+  `runtime/embedding_evaluation/summaries/` directories. They are generated
+  artifacts and are not committed repository files.
+- Earlier failed execution attempts remain preserved locally under the same
+  ignored runtime tree and are not counted as successful measurements.

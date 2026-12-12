@@ -220,7 +220,7 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 
 ## Development roadmap
 
-Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phase 3A (embedding evaluation dataset) is completed and reviewed, with Phase 3B pending; Phases 4–15 are pending. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the next milestone is synthetic evaluation dataset design.
+Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phase 3A (embedding evaluation dataset) is completed and reviewed, and the Phase 3B embedding benchmark has been executed and documented; Phases 4–15 are pending. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the next milestone is synthetic evaluation dataset design.
 
 | Phase | Name | Status |
 |---:|---|---|
@@ -239,6 +239,30 @@ Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phase 3A (embed
 | 13 | React frontend | Pending |
 | 14 | System testing and security | Pending |
 | 15 | Documentation and deployment | Pending |
+
+## Phase 3B: embedding model evaluation
+
+Phase 3B compared three local, CPU-only embedding models on CV evidence retrieval:
+`sentence-transformers/all-MiniLM-L6-v2`, `intfloat/e5-small-v2`, and
+`BAAI/bge-small-en-v1.5`. The benchmark used the Phase 3A synthetic dataset
+(120 passages, 40 queries, 185 graded judgments) with closed-world relevance.
+Exact cosine similarity over L2-normalized vectors was ranked deterministically
+and scored with graded nDCG@10 (primary), Recall@5/10, and MRR@10 at two
+relevance thresholds. Each model ran in three fresh processes with one BLAS
+thread and 25 ms RSS sampling.
+
+Headline results across three runs (40 queries per run):
+
+| Model | nDCG@10 | Mean p50 | Calls/sec |
+|---|---:|---:|---:|
+| all-MiniLM-L6-v2 | 0.5263 | 0.6616 s | 1.507 |
+| intfloat/e5-small-v2 | 0.4985 | 1.4314 s | 0.697 |
+| BAAI/bge-small-en-v1.5 | 0.5275 | 1.4603 s | 0.689 |
+
+These are measurements on a small synthetic English benchmark, not a production
+model selection or evidence of real-world retrieval quality. See
+[the detailed Phase 3B documentation](experiments/embedding_evaluation/README.md)
+for methodology, full metrics, memory results, limitations, and reproducibility.
 
 ## Getting started
 
