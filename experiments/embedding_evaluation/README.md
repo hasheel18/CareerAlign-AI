@@ -115,12 +115,12 @@ compact while preserving a complete relevance matrix. Explicit grade-0 pairs are
 included only to highlight challenging negatives; they do not change the
 closed-world rule for unlisted pairs.
 
-## Planned Phase 3B peak-memory measurement protocol (design only)
+## Phase 3B peak-memory measurement protocol (design contract; implemented in Phase 3B)
 
-> **Scope:** All measurement functionality described here is **planned for
-> Phase 3B** and is **not implemented in Phase 3A**. This section is a design
-> contract only: no runner, sampler, adapter, scoring code, or measurement
-> utility exists in this milestone.
+> **Scope:** All measurement functionality described here was **planned in
+> Phase 3A** and **implemented in Phase 3B**. This section retains the original
+> design contract: Phase 3A itself contains no runner, sampler, adapter,
+> scoring code, or measurement utility.
 
 ### Checkpoints recorded in the same full process
 
@@ -216,8 +216,8 @@ high-water or bound, `P_sample` with Δ, optional tracemalloc peak, latency,
 throughput, retrieval metrics, fingerprint, and environment. Results remain
 under the ignored `runtime/` directory.
 
-**Scope reminder:** all functionality in this section is **planned for Phase 3B**
-and **not implemented in Phase 3A**.
+**Scope reminder:** this section was **planned in Phase 3A** and **implemented in
+Phase 3B**; Phase 3A itself contains no measurement implementation.
 
 ## Synthetic-data limitations
 

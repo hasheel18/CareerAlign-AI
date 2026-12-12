@@ -162,7 +162,7 @@ The following practices will guide implementation as code is introduced in later
 - Architecture Decision Records for significant technology and architecture decisions when authorized.
 - Supervised AI-assisted development with plans, explanations, and developer approval before implementation.
 
-Pytest is installed in the pinned Phase 2 environment, but the formal test suite has not been implemented yet. Ruff, mypy, ESLint, Prettier, and GitHub Actions remain planned and have not been installed or configured for the project yet.
+Pytest is installed and used by the Phase 3A and Phase 3B test suites. Ruff, mypy, ESLint, Prettier, and GitHub Actions remain planned and have not been installed or configured for the project yet.
 
 ## Collaborative development workflow
 
@@ -208,8 +208,16 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 │   └── results/.gitkeep
 ├── experiments/
 │   ├── embedding_evaluation/
+│   │   ├── .gitkeep
 │   │   ├── README.md
-│   │   └── dataset.py
+│   │   ├── dataset.py
+│   │   ├── formatting.py
+│   │   ├── measurement.py
+│   │   ├── metrics.py
+│   │   ├── models.py
+│   │   ├── results.py
+│   │   ├── retrieval.py
+│   │   └── runner.py
 │   ├── llm_evaluation/
 │   │   ├── .gitkeep
 │   │   └── check_connectivity.py
@@ -382,7 +390,7 @@ Running this script makes external LLM API requests. Use it only with explicit a
 - All research, retrieval, adaptation, verification, and agent orchestration functionality.
 - Weighted benchmark reports and production model selection; the metrics layer reports categories separately and does not rank models.
 - Final LLM, embedding model, and vector database selection.
-- Formal Pytest test suite and remaining planned quality tooling; Pytest itself is installed.
+- Remaining planned quality tooling; Pytest and the Phase 3 test suites are in place.
 - Verified CV export.
 - FastAPI backend and React frontend.
 - Deployment.
