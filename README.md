@@ -2,7 +2,7 @@
 
 > Agentic RAG for evidence-grounded CV adaptation.
 
-**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is in progress; Phases 3–15 are pending.
+**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is in progress; Phase 3 — Retrieval Evaluation is completed; Phases 4–15 are pending.
 
 Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below are the target design and are not implemented yet. The Phase 2 API access and dependency configuration milestone is completed and reviewed; Phase 2 — LLM Evaluation remains in progress.
 
@@ -44,7 +44,7 @@ Evaluation will compare **LLM-only**, **traditional RAG**, and **Agentic RAG** a
 - Claim verification against the original CV.
 - Bounded correction loop for revise-and-verify cycles.
 - Verified CV export only after successful verification.
-- Experiment harnesses for LLM, embedding model, and vector database selection.
+- Experiment harnesses for LLM selection, comparative retrieval evaluation of embedding components, and vector database selection.
 - Evaluation with Ragas and Pytest.
 - Minimal FastAPI backend and React/Vite/Tailwind interface for future demos.
 
@@ -92,10 +92,10 @@ These choices are selected as the project's working stack. Project dependencies 
 ### Under evaluation
 
 - **LLM provider and model** — Google Gemini and Groq are evaluation candidates only; see [Phase 2 API configuration](#phase-2-api-configuration) for approved model IDs and project-specific rate-limit observations.
-- **Embedding model** — to be selected after embedding evaluation.
+- **Embedding model** — to be selected after comparative retrieval evaluation of embedding components.
 - **Vector database** — to be selected after vector database evaluation.
 
-These selections will be justified through the experiments in `experiments/llm_evaluation/`, `experiments/embedding_evaluation/`, and `experiments/vector_db_evaluation/`. No final model or database has been chosen.
+These selections will be justified through the LLM evaluation, retrieval evaluation, and vector database evaluation experiments in `experiments/llm_evaluation/`, `experiments/embedding_evaluation/`, and `experiments/vector_db_evaluation/`. No final model or database has been chosen.
 
 ### Hosting
 
@@ -203,11 +203,13 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 │   └── investigations/
 │       └── gemini_connectivity_investigation.md
 ├── evaluation/
-│   ├── datasets/.gitkeep
+│   ├── datasets/…
 │   ├── metrics/.gitkeep
 │   └── results/.gitkeep
 ├── experiments/
-│   ├── embedding_evaluation/.gitkeep
+│   ├── embedding_evaluation/
+│   │   ├── README.md
+│   │   └── dataset.py
 │   ├── llm_evaluation/
 │   │   ├── .gitkeep
 │   │   └── check_connectivity.py
@@ -218,13 +220,13 @@ Structure shown after this README is added; `.git` and `.venv` are excluded.
 
 ## Development roadmap
 
-Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phases 3–15 are pending. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the next milestone is synthetic evaluation dataset design.
+Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phase 3A (Retrieval Evaluation Dataset) is completed and reviewed, and Phase 3B (Comparative Retrieval Evaluation Using Local Embedding Models) has been executed and documented; Phases 4–15 are pending. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the next milestone is synthetic evaluation dataset design.
 
 | Phase | Name | Status |
 |---:|---|---|
 | 1 | Project initialization | Completed |
 | 2 | LLM evaluation | In progress |
-| 3 | Embedding model evaluation | Pending |
+| 3 | Retrieval evaluation | Completed |
 | 4 | Vector database evaluation | Pending |
 | 5 | LangGraph fundamentals | Pending |
 | 6 | Data processing and ingestion | Pending |
@@ -237,6 +239,33 @@ Phase 1 is completed. Phase 2 — LLM Evaluation is in progress; Phases 3–15 a
 | 13 | React frontend | Pending |
 | 14 | System testing and security | Pending |
 | 15 | Documentation and deployment | Pending |
+
+## Phase 3B: Comparative Retrieval Evaluation Using Local Embedding Models
+
+Phase 3B compared retrieval effectiveness using three alternative local,
+CPU-only embedding models:
+`sentence-transformers/all-MiniLM-L6-v2`, `intfloat/e5-small-v2`, and
+`BAAI/bge-small-en-v1.5`. The benchmark used the Phase 3A synthetic dataset
+(120 passages, 40 queries, 185 graded judgments) with closed-world relevance.
+Exact cosine similarity over L2-normalized vectors was ranked deterministically
+and scored with graded nDCG@10 (primary), Recall@5/10, and MRR@10 at two
+relevance thresholds. The comparison therefore measures retrieval effectiveness
+using different embedding models, not an intrinsic ranking of embedding model
+quality. Each model ran in three fresh processes with one BLAS thread and 25 ms
+RSS sampling.
+
+Headline results across three runs (40 queries per run):
+
+| Model | nDCG@10 | Mean p50 | Calls/sec |
+|---|---:|---:|---:|
+| all-MiniLM-L6-v2 | 0.5263 | 0.6616 s | 1.507 |
+| intfloat/e5-small-v2 | 0.4985 | 1.4314 s | 0.697 |
+| BAAI/bge-small-en-v1.5 | 0.5275 | 1.4603 s | 0.689 |
+
+These are measurements on a small synthetic English benchmark, not a production
+model selection or evidence of real-world retrieval quality. See
+[the detailed Phase 3B documentation](experiments/embedding_evaluation/README.md)
+for methodology, full metrics, memory results, limitations, and reproducibility.
 
 ## Getting started
 
@@ -358,4 +387,4 @@ Running this script makes external LLM API requests. Use it only with explicit a
 - FastAPI backend and React frontend.
 - Deployment.
 
-CareerAlign AI remains under active development. Phase 1 is completed, Phase 2 — LLM Evaluation is in progress, and no AI functionality should be assumed available yet. No final production LLM has been selected.
+CareerAlign AI remains under active development. Phase 1 is completed, Phase 2 — LLM Evaluation is in progress, Phase 3 — Retrieval Evaluation is completed, and no AI functionality should be assumed available yet. No final production LLM has been selected.
