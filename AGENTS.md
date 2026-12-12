@@ -14,9 +14,12 @@ Instructions for AI coding assistants contributing to CareerAlign AI.
 
 - Selected stack: Python, LangChain, LangGraph, FastAPI, React, Vite, Tailwind CSS, Ragas, and Pytest.
 - Use JavaScript for the React frontend; do not introduce TypeScript without approval.
-- Python 3.13.5 is provisional; final dependency compatibility has not been validated.
+- Python 3.13.5 is the locally validated interpreter; `pyproject.toml` requires Python 3.13 (`>=3.13,<3.14`), and Python 3.14 is not yet supported or validated. Do not change the version requirement without justification.
 - LLM provider/model, embedding model, and vector database remain under evaluation and must be justified through experiments.
 - Prefer free, open-source, or suitable free-tier technologies. Use current supported APIs; consult official documentation when uncertain.
+- Use `uv` as the only primary Python dependency and environment manager. `pyproject.toml` is the single source of direct dependencies; `uv.lock` is committed and records exact resolved versions.
+- Use `uv add` to add dependencies, `uv remove` to remove dependencies, and `uv sync` to synchronize the environment. Let uv update `uv.lock`; never edit it manually.
+- Do not use `pip` directly or maintain a separate requirements file.
 - Do not add dependencies or replace selected technologies without explicit approval.
 
 ## Working agreement
@@ -106,7 +109,7 @@ Instructions for AI coding assistants contributing to CareerAlign AI.
 
 ## Quality tooling
 
-- Ruff, mypy, ESLint, Prettier, Pytest, and GitHub Actions are planned for appropriate phases, subject to approval.
+- Pytest is installed through the uv-managed environment. Ruff, mypy, ESLint, Prettier, and GitHub Actions are planned for appropriate phases, subject to approval.
 - Do not install or configure these tools unless the approved task explicitly requires it.
 - Keep tool configuration minimal and aligned with the selected stack.
 

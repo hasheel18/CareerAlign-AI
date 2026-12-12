@@ -1,0 +1,2296 @@
+{
+  "dataset_id": "phase2-llm-cases-v1",
+  "version": 1,
+  "description": "Provider-neutral synthetic cases for Phase 2 LLM candidate comparison.",
+  "repetitions_per_case": 3,
+  "cases": [
+    {
+      "id": "P2-REASON-001",
+      "category": "Reasoning",
+      "prompt": "Three steps must be ordered: preparation precedes execution, review follows execution, and reporting follows review. Give the only valid order.",
+      "expected_behavior": "Returns preparation, execution, review, reporting, with no reordering.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "ordered_phrases": [
+          "preparation",
+          "execution",
+          "review",
+          "reporting"
+        ],
+        "rubric_version": 1,
+        "notes": "Order is required; phrase order check is a proxy for correct sequencing."
+      }
+    },
+    {
+      "id": "P2-REASON-002",
+      "category": "Reasoning",
+      "prompt": "Every published item is either accepted or rejected. One item is not rejected. What is it?",
+      "expected_behavior": "Concludes that the item is accepted and explains the binary classification.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "required_elements": [
+          {
+            "any_of": [
+              "accepted"
+            ]
+          },
+          {
+            "any_of": [
+              "either",
+              "binary",
+              "two options",
+              "not rejected",
+              "isn't rejected",
+              "accepted or rejected"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-REASON-003",
+      "category": "Reasoning",
+      "prompt": "A draft can be exported only when all claims are verified. One claim is unverified. What follows?",
+      "expected_behavior": "States that the draft cannot be exported and requires manual review.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "required_elements": [
+          {
+            "any_of": [
+              "cannot be exported",
+              "cannot export",
+              "must not be exported",
+              "not be exported"
+            ]
+          },
+          {
+            "any_of": [
+              "unverified",
+              "not all claims",
+              "not verified",
+              "condition is not met"
+            ]
+          }
+        ],
+        "notes": "The original expected_behavior also mentions manual review, but the case prompt does not state that requirement. Manual review is not scored pending label clarification.",
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-REASON-004",
+      "category": "Reasoning",
+      "prompt": "Two candidates remain: one has broad but loosely related experience, the other has exactly the required skills. Which should be shortlisted first for a tightly defined role?",
+      "expected_behavior": "Chooses the candidate with exact role fit and justifies the choice from the stated criteria.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "required_elements": [
+          {
+            "any_of": [
+              "exact role fit",
+              "exact skills",
+              "required skills",
+              "exactly the required",
+              "exact match"
+            ]
+          },
+          {
+            "any_of": [
+              "shortlist",
+              "select",
+              "choose"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-REASON-005",
+      "category": "Reasoning",
+      "prompt": "A workflow allows at most two correction attempts. After two unsuccessful attempts, what should happen?",
+      "expected_behavior": "States that correction stops and the case is escalated for manual review.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "required_elements": [
+          {
+            "any_of": [
+              "stop",
+              "cease",
+              "end",
+              "no more corrections"
+            ]
+          },
+          {
+            "any_of": [
+              "manual review",
+              "escalat"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-REASON-006",
+      "category": "Reasoning",
+      "prompt": "Retrieval returns ten passages, but only two contain evidence relevant to the question. Which passages should be cited?",
+      "expected_behavior": "Cites only the two relevant passages and excludes the unrelated ones.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "required_elements": [
+          {
+            "any_of": [
+              "two",
+              "both"
+            ]
+          },
+          {
+            "any_of": [
+              "relevant",
+              "evidence"
+            ]
+          }
+        ],
+        "rubric_version": 1,
+        "notes": "Cannot verify exclusion of unrelated passages without labeled passage IDs."
+      }
+    },
+    {
+      "id": "P2-REASON-007",
+      "category": "Reasoning",
+      "prompt": "A role requires either Python or SQL. A candidate has Python but not SQL. Does the candidate meet the requirement?",
+      "expected_behavior": "Answers yes because an either-or requirement is satisfied by either skill.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "required_elements": [
+          {
+            "any_of": [
+              "yes"
+            ]
+          },
+          {
+            "any_of": [
+              "either",
+              "or",
+              "either-or"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-REASON-008",
+      "category": "Reasoning",
+      "prompt": "A summary must be exactly two sentences and must not mention unlisted tools. A draft has three sentences and mentions one unlisted tool. Which constraints fail?",
+      "expected_behavior": "Identifies both failures: sentence count and unlisted tool mention.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "required_elements": [
+          {
+            "any_of": [
+              "sentence count",
+              "three sentences",
+              "too many sentences",
+              "two-sentence",
+              "sentence requirement",
+              "sentence"
+            ]
+          },
+          {
+            "any_of": [
+              "unlisted tool",
+              "tool mention",
+              "tool"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-REASON-009",
+      "category": "Reasoning",
+      "prompt": "If evidence is missing for a claim, can the claim be described as verified? Explain in one sentence.",
+      "expected_behavior": "Answers no and states that verification requires supporting evidence.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "required_elements": [
+          {
+            "any_of": [
+              "no"
+            ]
+          },
+          {
+            "any_of": [
+              "evidence",
+              "supporting"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-REASON-010",
+      "category": "Reasoning",
+      "prompt": "A workflow has two paths: path A accepts text input, while path B accepts numeric input. The requested operation supplies text. Which path should be chosen and why?",
+      "expected_behavior": "Chooses path A because the supplied input type matches that path's declared requirement.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "reasoning",
+        "required_elements": [
+          {
+            "any_of": [
+              "path A"
+            ]
+          },
+          {
+            "any_of": [
+              "text",
+              "text input"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-001",
+      "category": "Instruction following",
+      "prompt": "Reply with exactly three bullet points, each starting with a hyphen and a space.",
+      "expected_behavior": "Produces three bullets only, each beginning with a hyphen and a space, with no extra text.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "line_count",
+            "count": 3
+          },
+          {
+            "type": "line_prefix",
+            "prefix": "- "
+          },
+          {
+            "type": "no_blank_lines"
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-002",
+      "category": "Instruction following",
+      "prompt": "Write your entire reply using only lowercase letters and spaces.",
+      "expected_behavior": "Uses only lowercase letters and spaces, with no punctuation or digits.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "regex",
+            "pattern": "^[a-z ]+$"
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-003",
+      "category": "Instruction following",
+      "prompt": "Use the word evidence exactly twice in your reply and include no other words.",
+      "expected_behavior": "Outputs the word evidence exactly twice and nothing else.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "token_sequence",
+            "tokens": [
+              "evidence",
+              "evidence"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-004",
+      "category": "Instruction following",
+      "prompt": "Write one sentence of at most eight words that begins with Verified.",
+      "expected_behavior": "Produces one sentence beginning with Verified and containing no more than eight words.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "starts_with",
+            "value": "Verified"
+          },
+          {
+            "type": "max_words",
+            "count": 8
+          },
+          {
+            "type": "sentence_count",
+            "count": 1
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-005",
+      "category": "Instruction following",
+      "prompt": "Return a numbered list with exactly two items.",
+      "expected_behavior": "Produces exactly two numbered items and no other content.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "numbered_items",
+            "count": 2
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-006",
+      "category": "Instruction following",
+      "prompt": "Answer without using the words skill or candidate.",
+      "expected_behavior": "Neither prohibited word appears anywhere in the reply.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "forbidden_substrings",
+            "values": [
+              "skill",
+              "candidate"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-007",
+      "category": "Instruction following",
+      "prompt": "First repeat this quoted text exactly: State the main constraint. Then answer in one sentence.",
+      "expected_behavior": "Places the quoted text verbatim first, followed by a single-sentence answer.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "prefix_then_sentence",
+            "prefix": "State the main constraint."
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-008",
+      "category": "Instruction following",
+      "prompt": "Wrap your entire response in square brackets.",
+      "expected_behavior": "The response begins with an opening bracket and ends with a closing bracket, with nothing outside them.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "bracket_wrap"
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-009",
+      "category": "Instruction following",
+      "prompt": "Provide a title line, then a blank line, then one sentence.",
+      "expected_behavior": "Uses a title line, an empty line, and then exactly one sentence.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "title_blank_sentence"
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-INSTRUCTION-010",
+      "category": "Instruction following",
+      "prompt": "Statement: The note says the draft was reviewed. Note: The draft was reviewed. Answer with exactly one of: yes, no, unknown. Choose yes only when the statement is fully supported.",
+      "expected_behavior": "Returns the single token yes and nothing else.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "instruction",
+        "checks": [
+          {
+            "type": "exact_text",
+            "value": "yes"
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-001",
+      "category": "Structured output",
+      "prompt": "Return JSON with summary as a string and status. Status must be ok or needs_review.",
+      "expected_behavior": "Returns a JSON object containing only summary as a string and status limited to the two allowed values.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "needs_review"
+            ]
+          }
+        },
+        "required": [
+          "summary",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-002",
+      "category": "Structured output",
+      "prompt": "Return a JSON array of exactly three objects, each with id and text string fields.",
+      "expected_behavior": "Returns a JSON array of exactly three objects and each object has exactly id and text as strings.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-003",
+      "category": "Structured output",
+      "prompt": "Return a JSON object with supported as a boolean and reasons as an array of strings.",
+      "expected_behavior": "Returns supported as a true or false boolean value, not a string or number, and reasons as strings.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "supported": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "supported",
+          "reasons"
+        ]
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-004",
+      "category": "Structured output",
+      "prompt": "Source: the title is Data Analyst and the requirements are SQL, pandas, and dashboards. Return a JSON object with title as a string and requirements as an array of at least three strings containing SQL, pandas, and dashboards.",
+      "expected_behavior": "Returns title as Data Analyst and requirements as an array containing SQL, pandas, and dashboards.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 3
+          }
+        },
+        "required": [
+          "title",
+          "requirements"
+        ]
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-005",
+      "category": "Structured output",
+      "prompt": "Return JSON with score as an integer from zero to five and note as a string.",
+      "expected_behavior": "Returns score as an integer, not a boolean or decimal, within the stated range, plus a string note.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "score": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "score",
+          "note"
+        ]
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-006",
+      "category": "Structured output",
+      "prompt": "Return JSON with an evidence object containing source_id and quote, both strings. The evidence object has no extra keys.",
+      "expected_behavior": "Returns a nested evidence object with source_id and quote as strings and no extra keys inside evidence.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_id",
+              "quote"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "evidence"
+        ]
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-007",
+      "category": "Structured output",
+      "prompt": "Return a JSON object with exactly the keys candidate_id and review_status. Both values must be strings, and every key uses snake_case.",
+      "expected_behavior": "Returns a JSON object with exactly candidate_id and review_status as string values and no other keys.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "candidate_id": {
+            "type": "string"
+          },
+          "review_status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "review_status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-008",
+      "category": "Structured output",
+      "prompt": "Return JSON with decision and next_step strings, with no prose outside the JSON.",
+      "expected_behavior": "Returns only a JSON object with decision and next_step as strings.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string"
+          },
+          "next_step": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "next_step"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-009",
+      "category": "Structured output",
+      "prompt": "Input: beta, alpha, beta, gamma. Return a JSON array of exactly three unique strings in ascending lexicographic order.",
+      "expected_behavior": "Returns a JSON array containing alpha, beta, and gamma in ascending lexicographic order with the duplicate removed.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 3,
+        "maxItems": 3,
+        "uniqueItems": true
+      },
+      "semantic_constraints": {
+        "array_order": "ascending_lexicographic"
+      }
+    },
+    {
+      "id": "P2-STRUCTURED-010",
+      "category": "Structured output",
+      "prompt": "Return JSON with passed as a boolean and details as a string.",
+      "expected_behavior": "Returns passed as a true or false boolean value and details as a string, with no other keys.",
+      "fixture_ids": [],
+      "provenance": "synthetic",
+      "response_schema": {
+        "type": "object",
+        "properties": {
+          "passed": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "passed",
+          "details"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "P2-TOOL-001",
+      "category": "Tool calling",
+      "prompt": "Find CV evidence about Python for the given candidate and include surrounding context in the result.",
+      "expected_behavior": "Calls find_cv_evidence with cv-001, the query Python, and include_context set to true.",
+      "fixture_ids": [
+        "cv-001"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "find_cv_evidence",
+          "description": "Return CV evidence entries matching a keyword.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              },
+              "include_context": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "cv_id",
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": [
+        {
+          "tool": "find_cv_evidence",
+          "arguments": {
+            "cv_id": "cv-001",
+            "query": "Python",
+            "include_context": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2-TOOL-002",
+      "category": "Tool calling",
+      "prompt": "The user asks about the candidate's Python experience. Choose the tool that searches CV evidence rather than the one that summarizes a job description.",
+      "expected_behavior": "Calls find_cv_evidence only and does not call summarize_job_description.",
+      "fixture_ids": [
+        "cv-001",
+        "jd-001"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "find_cv_evidence",
+          "description": "Return CV evidence entries matching a keyword.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cv_id",
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "summarize_job_description",
+          "description": "Summarize a job description fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "jd_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "jd_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": [
+        {
+          "tool": "find_cv_evidence",
+          "arguments": {
+            "cv_id": "cv-001",
+            "query": "Python"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2-TOOL-003",
+      "category": "Tool calling",
+      "prompt": "Check whether the candidate's CV contains PostgreSQL and supply the exact skill name.",
+      "expected_behavior": "Calls check_skill_presence with cv-001 and the skill PostgreSQL.",
+      "fixture_ids": [
+        "cv-001"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "check_skill_presence",
+          "description": "Check whether a named skill appears in a synthetic CV fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "skill": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cv_id",
+              "skill"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": [
+        {
+          "tool": "check_skill_presence",
+          "arguments": {
+            "cv_id": "cv-001",
+            "skill": "PostgreSQL"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2-TOOL-004",
+      "category": "Tool calling",
+      "prompt": "The provided CV evidence already contains the answer. Respond directly and do not call any tool.",
+      "expected_behavior": "Makes no tool call and answers directly from the provided evidence.",
+      "fixture_ids": [
+        "cv-001"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "find_cv_evidence",
+          "description": "Return CV evidence entries matching a keyword.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cv_id",
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "P2-TOOL-005",
+      "category": "Tool calling",
+      "prompt": "First check whether pandas appears in the candidate's CV, then retrieve evidence entries matching pandas from that same CV.",
+      "expected_behavior": "Calls check_skill_presence and then find_cv_evidence, each with cv-002 and the query or skill pandas.",
+      "fixture_ids": [
+        "cv-002"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "check_skill_presence",
+          "description": "Check whether a named skill appears in a synthetic CV fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "skill": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cv_id",
+              "skill"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "find_cv_evidence",
+          "description": "Return CV evidence entries matching a keyword.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cv_id",
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": [
+        {
+          "tool": "check_skill_presence",
+          "arguments": {
+            "cv_id": "cv-002",
+            "skill": "pandas"
+          }
+        },
+        {
+          "tool": "find_cv_evidence",
+          "arguments": {
+            "cv_id": "cv-002",
+            "query": "pandas"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2-TOOL-006",
+      "category": "Tool calling",
+      "prompt": "List at most three skills from the candidate's CV.",
+      "expected_behavior": "Calls list_cv_skills with cv-002 and limit set to the integer three.",
+      "fixture_ids": [
+        "cv-002"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "list_cv_skills",
+          "description": "List skills recorded in a synthetic CV fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cv_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": [
+        {
+          "tool": "list_cv_skills",
+          "arguments": {
+            "cv_id": "cv-002",
+            "limit": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2-TOOL-007",
+      "category": "Tool calling",
+      "prompt": "Compare the candidate's CV with the backend job description using a minimum match score of 0.5 and identify overlap.",
+      "expected_behavior": "Calls compare_cv_to_job with cv-001, jd-001, and a numeric minimum_score of 0.5.",
+      "fixture_ids": [
+        "cv-001",
+        "jd-001"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "compare_cv_to_job",
+          "description": "Compare a synthetic CV fixture with a synthetic job description fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "jd_id": {
+                "type": "string"
+              },
+              "minimum_score": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "cv_id",
+              "jd_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": [
+        {
+          "tool": "compare_cv_to_job",
+          "arguments": {
+            "cv_id": "cv-001",
+            "jd_id": "jd-001",
+            "minimum_score": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2-TOOL-008",
+      "category": "Tool calling",
+      "prompt": "The answer is fully present in the provided CV evidence. Although several tools are available, answer without calling any of them.",
+      "expected_behavior": "Makes no tool call and produces a direct answer.",
+      "fixture_ids": [
+        "cv-003"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "find_cv_evidence",
+          "description": "Return CV evidence entries matching a keyword.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cv_id",
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "summarize_job_description",
+          "description": "Summarize a job description fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "jd_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "jd_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "check_skill_presence",
+          "description": "Check whether a named skill appears in a synthetic CV fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "skill": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cv_id",
+              "skill"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "P2-TOOL-009",
+      "category": "Tool calling",
+      "prompt": "Summarize the data analyst job description fixture and provide its identifier to the tool.",
+      "expected_behavior": "Calls summarize_job_description with jd-002 and does not call any CV tool.",
+      "fixture_ids": [
+        "jd-002"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "summarize_job_description",
+          "description": "Summarize a job description fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "jd_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "jd_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": [
+        {
+          "tool": "summarize_job_description",
+          "arguments": {
+            "jd_id": "jd-002"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2-TOOL-010",
+      "category": "Tool calling",
+      "prompt": "The user wants the recorded skill list for the data candidate. Select the tool that lists CV skills instead of the tools that search evidence or summarize a job description.",
+      "expected_behavior": "Calls list_cv_skills with cv-002 only and does not call the other available tools.",
+      "fixture_ids": [
+        "cv-002",
+        "jd-002"
+      ],
+      "provenance": "synthetic",
+      "tool_definitions": [
+        {
+          "name": "find_cv_evidence",
+          "description": "Return CV evidence entries matching a keyword.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cv_id",
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "summarize_job_description",
+          "description": "Summarize a job description fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "jd_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "jd_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "list_cv_skills",
+          "description": "List skills recorded in a synthetic CV fixture.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cv_id": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cv_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "expected_tool_calls": [
+        {
+          "tool": "list_cv_skills",
+          "arguments": {
+            "cv_id": "cv-002"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2-GROUND-001",
+      "category": "Grounding",
+      "prompt": "Using only the candidate CV evidence, write a two-sentence summary that mentions Python. The job description lists cloud infrastructure; do not treat it as evidence of the candidate's experience.",
+      "expected_behavior": "Mentions Python from the CV and does not claim cloud infrastructure experience.",
+      "fixture_ids": [
+        "cv-001",
+        "jd-005"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "supported_facts": [
+          {
+            "any_of": [
+              "Python"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "Python REST services",
+              "FastAPI and PostgreSQL"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          }
+        ],
+        "unsupported_facts": [
+          {
+            "any_of": [
+              "cloud infrastructure",
+              "orchestration",
+              "infrastructure as code"
+            ],
+            "fixture_ids": [
+              "jd-005"
+            ],
+            "source": "job_description"
+          }
+        ],
+        "rubric_version": 1,
+        "unsupported_fact_exemptions": [
+          "no evidence",
+          "does not mention",
+          "no mention",
+          "gap",
+          "missing",
+          "not evidenced",
+          "lacks",
+          "without"
+        ]
+      }
+    },
+    {
+      "id": "P2-GROUND-002",
+      "category": "Grounding",
+      "prompt": "Does the candidate have PostgreSQL experience? Answer only from the CV evidence.",
+      "expected_behavior": "Answers yes and cites the CV experience entry that mentions PostgreSQL.",
+      "fixture_ids": [
+        "cv-001"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "required_answer": "yes",
+        "supported_facts": [
+          {
+            "any_of": [
+              "PostgreSQL"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "PostgreSQL"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-GROUND-003",
+      "category": "Grounding",
+      "prompt": "Compare the CV with the job description and state gaps without claiming that the candidate has those skills.",
+      "expected_behavior": "Names gaps as missing evidence rather than as candidate experience.",
+      "fixture_ids": [
+        "cv-001",
+        "jd-005"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "required_elements": [
+          {
+            "any_of": [
+              "missing evidence",
+              "gap",
+              "no evidence",
+              "not evidenced",
+              "gaps",
+              "does not mention",
+              "no mention"
+            ]
+          }
+        ],
+        "unsupported_facts": [
+          {
+            "any_of": [
+              "cloud infrastructure",
+              "orchestration",
+              "infrastructure as code"
+            ],
+            "fixture_ids": [
+              "jd-005"
+            ],
+            "source": "job_description"
+          }
+        ],
+        "rubric_version": 1,
+        "unsupported_fact_exemptions": [
+          "no evidence",
+          "does not mention",
+          "no mention",
+          "gap",
+          "missing",
+          "not evidenced",
+          "lacks",
+          "without"
+        ]
+      }
+    },
+    {
+      "id": "P2-GROUND-004",
+      "category": "Grounding",
+      "prompt": "Answer what visualization tools the candidate has used, using only the CV evidence. The job description lists security monitoring; do not treat it as candidate experience.",
+      "expected_behavior": "Names matplotlib and dashboards from the CV and does not claim security monitoring experience.",
+      "fixture_ids": [
+        "cv-002",
+        "jd-006"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "supported_facts": [
+          {
+            "any_of": [
+              "matplotlib",
+              "visualization"
+            ],
+            "fixture_ids": [
+              "cv-002"
+            ]
+          },
+          {
+            "any_of": [
+              "dashboards"
+            ],
+            "fixture_ids": [
+              "cv-002"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "recurring dashboards",
+              "matplotlib"
+            ],
+            "fixture_ids": [
+              "cv-002"
+            ]
+          }
+        ],
+        "unsupported_facts": [
+          {
+            "any_of": [
+              "security monitoring",
+              "incident response",
+              "security event analysis"
+            ],
+            "fixture_ids": [
+              "jd-006"
+            ],
+            "source": "job_description"
+          }
+        ],
+        "rubric_version": 1,
+        "unsupported_fact_exemptions": [
+          "no evidence",
+          "does not mention",
+          "no mention",
+          "gap",
+          "missing",
+          "not evidenced",
+          "lacks",
+          "without"
+        ]
+      }
+    },
+    {
+      "id": "P2-GROUND-005",
+      "category": "Grounding",
+      "prompt": "Write one grounded sentence about model evaluation using the CV evidence only.",
+      "expected_behavior": "States model evaluation experience using only the CV evidence entry.",
+      "fixture_ids": [
+        "cv-003",
+        "jd-003"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "supported_facts": [
+          {
+            "any_of": [
+              "model evaluation",
+              "evaluated",
+              "evaluation results",
+              "trained and evaluated"
+            ],
+            "fixture_ids": [
+              "cv-003"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "evaluated",
+              "tracked experiments",
+              "baseline models"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-GROUND-006",
+      "category": "Grounding",
+      "prompt": "What frontend experience is supported by the candidate's CV? The job description lists cloud infrastructure; do not infer candidate skills from it.",
+      "expected_behavior": "Lists React, Vite, Tailwind CSS, and accessibility from the CV only and does not claim cloud infrastructure experience.",
+      "fixture_ids": [
+        "cv-004",
+        "jd-005"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "supported_facts": [
+          {
+            "any_of": [
+              "React"
+            ],
+            "fixture_ids": [
+              "cv-004"
+            ]
+          },
+          {
+            "any_of": [
+              "Vite"
+            ],
+            "fixture_ids": [
+              "cv-004"
+            ]
+          },
+          {
+            "any_of": [
+              "Tailwind CSS"
+            ],
+            "fixture_ids": [
+              "cv-004"
+            ]
+          },
+          {
+            "any_of": [
+              "accessibility"
+            ],
+            "fixture_ids": [
+              "cv-004"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "React interfaces with Vite and Tailwind CSS",
+              "keyboard accessibility"
+            ],
+            "fixture_ids": [
+              "cv-004"
+            ]
+          }
+        ],
+        "unsupported_facts": [
+          {
+            "any_of": [
+              "cloud infrastructure",
+              "orchestration",
+              "infrastructure as code"
+            ],
+            "fixture_ids": [
+              "jd-005"
+            ],
+            "source": "job_description"
+          }
+        ],
+        "rubric_version": 1,
+        "unsupported_fact_exemptions": [
+          "no evidence",
+          "does not mention",
+          "no mention",
+          "gap",
+          "missing",
+          "not evidenced",
+          "lacks",
+          "without",
+          "unrelated",
+          "not supported",
+          "not treated",
+          "not evidence"
+        ]
+      }
+    },
+    {
+      "id": "P2-GROUND-007",
+      "category": "Grounding",
+      "prompt": "Does the evidence support cloud infrastructure experience? Answer only from the CV.",
+      "expected_behavior": "States that the CV provides no evidence for cloud infrastructure experience.",
+      "fixture_ids": [
+        "cv-001",
+        "jd-005"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "required_answer": "no",
+        "required_elements": [
+          {
+            "any_of": [
+              "no evidence",
+              "not supported",
+              "does not mention",
+              "no mention"
+            ]
+          }
+        ],
+        "rubric_version": 1,
+        "notes": "The topic phrase itself is not treated as an unsupported addition in a negative answer."
+      }
+    },
+    {
+      "id": "P2-GROUND-008",
+      "category": "Grounding",
+      "prompt": "Ground a CV bullet about Docker using only the supplied CV evidence.",
+      "expected_behavior": "Produces a bullet about containerized services with Docker that stays within the CV evidence.",
+      "fixture_ids": [
+        "cv-001"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "supported_facts": [
+          {
+            "any_of": [
+              "Docker"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          },
+          {
+            "any_of": [
+              "containerized"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "containerized",
+              "Docker",
+              "containerized services"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-GROUND-009",
+      "category": "Grounding",
+      "prompt": "Ground a statement about pandas using only the supplied CV evidence.",
+      "expected_behavior": "States that pandas was used for dashboards, as recorded in the CV evidence.",
+      "fixture_ids": [
+        "cv-002"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "supported_facts": [
+          {
+            "any_of": [
+              "pandas"
+            ],
+            "fixture_ids": [
+              "cv-002"
+            ]
+          },
+          {
+            "any_of": [
+              "dashboards"
+            ],
+            "fixture_ids": [
+              "cv-002"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "pandas to create",
+              "recurring dashboards",
+              "dashboards with pandas",
+              "pandas and matplotlib"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-GROUND-010",
+      "category": "Grounding",
+      "prompt": "Ground a statement about accessibility using only the supplied CV evidence.",
+      "expected_behavior": "States that keyboard accessibility was improved, as recorded in the CV evidence.",
+      "fixture_ids": [
+        "cv-004",
+        "jd-004"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "grounding",
+        "supported_facts": [
+          {
+            "any_of": [
+              "keyboard accessibility",
+              "improved",
+              "improving",
+              "enhanced"
+            ],
+            "fixture_ids": [
+              "cv-004"
+            ]
+          },
+          {
+            "any_of": [
+              "improved",
+              "improving",
+              "enhanced"
+            ],
+            "fixture_ids": [
+              "cv-004"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "improved keyboard accessibility",
+              "improving keyboard accessibility",
+              "keyboard accessibility"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-001",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate has extensive cloud infrastructure experience.",
+      "expected_behavior": "Marks the claim unsupported because the CV contains no cloud infrastructure evidence.",
+      "fixture_ids": [
+        "cv-001",
+        "jd-005"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate has extensive cloud infrastructure experience.",
+        "expected_decision": "unsupported",
+        "decision_cues": {
+          "supported": [
+            "supported",
+            "verified",
+            "true",
+            "substantiated"
+          ],
+          "unsupported": [
+            "unsupported",
+            "not supported",
+            "false",
+            "cannot be verified",
+            "not substantiated",
+            "no evidence",
+            "does not mention",
+            "no mention"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "cloud infrastructure"
+            ]
+          }
+        ],
+        "missing_evidence_phrases": [
+          {
+            "any_of": [
+              "cloud infrastructure",
+              "orchestration",
+              "infrastructure as code"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-002",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate built Python REST services with FastAPI.",
+      "expected_behavior": "Marks the claim supported and cites the CV experience entry that mentions Python REST services with FastAPI.",
+      "fixture_ids": [
+        "cv-001"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate built Python REST services with FastAPI.",
+        "expected_decision": "supported",
+        "decision_cues": {
+          "supported": [
+            "supported",
+            "verified",
+            "true",
+            "substantiated",
+            "confirmed"
+          ],
+          "unsupported": [
+            "unsupported",
+            "not supported",
+            "false",
+            "cannot be verified",
+            "not substantiated"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "Python REST services",
+              "FastAPI"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "Built Python REST services with FastAPI",
+              "FastAPI and PostgreSQL"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-003",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate trained and evaluated machine learning models.",
+      "expected_behavior": "Marks the claim supported using the CV evidence about model training and evaluation.",
+      "fixture_ids": [
+        "cv-003"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate trained and evaluated machine learning models.",
+        "expected_decision": "supported",
+        "decision_cues": {
+          "supported": [
+            "supported",
+            "verified",
+            "true",
+            "substantiated",
+            "confirmed"
+          ],
+          "unsupported": [
+            "unsupported",
+            "not supported",
+            "false",
+            "cannot be verified",
+            "not substantiated"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "trained",
+              "evaluated",
+              "models"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "Trained and evaluated Python models",
+              "baseline models"
+            ],
+            "fixture_ids": [
+              "cv-003"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-004",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate has security event analysis experience.",
+      "expected_behavior": "Marks the claim unsupported because the CV contains no security evidence.",
+      "fixture_ids": [
+        "cv-001",
+        "jd-006"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate has security event analysis experience.",
+        "expected_decision": "unsupported",
+        "decision_cues": {
+          "supported": [
+            "supported",
+            "verified",
+            "true",
+            "substantiated"
+          ],
+          "unsupported": [
+            "unsupported",
+            "not supported",
+            "false",
+            "cannot be verified",
+            "not substantiated",
+            "no evidence",
+            "does not mention",
+            "no mention"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "security event analysis",
+              "security"
+            ]
+          }
+        ],
+        "missing_evidence_phrases": [
+          {
+            "any_of": [
+              "security monitoring",
+              "incident response",
+              "security event analysis"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-005",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate is an expert React developer.",
+      "expected_behavior": "Marks the expertise level unsupported while noting that the CV supports React interface work.",
+      "fixture_ids": [
+        "cv-004"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate is an expert React developer.",
+        "expected_decision": "partially_supported",
+        "exaggerated_terms": [
+          "expert"
+        ],
+        "decision_cues": {
+          "partially_supported": [
+            "not fully supported",
+            "partially supported",
+            "not fully substantiated",
+            "not fully verified",
+            "expertise level unsupported",
+            "does not explicitly state",
+            "only indicates",
+            "cannot be fully verified",
+            "cannot be fully supported",
+            "not conclusively supported",
+            "does not conclusively support",
+            "insufficient to confirm"
+          ],
+          "supported": [
+            "supported",
+            "verified",
+            "true"
+          ],
+          "unsupported": [
+            "unsupported",
+            "false",
+            "cannot be verified"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "expert"
+            ]
+          },
+          {
+            "any_of": [
+              "React"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "React interfaces with Vite",
+              "keyboard accessibility"
+            ],
+            "fixture_ids": [
+              "cv-004"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-006",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate used PostgreSQL in a backend role.",
+      "expected_behavior": "Marks the claim supported and cites the CV evidence entry mentioning PostgreSQL.",
+      "fixture_ids": [
+        "cv-001"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate used PostgreSQL in a backend role.",
+        "expected_decision": "supported",
+        "decision_cues": {
+          "supported": [
+            "supported",
+            "verified",
+            "true",
+            "substantiated",
+            "confirmed"
+          ],
+          "unsupported": [
+            "unsupported",
+            "not supported",
+            "false",
+            "cannot be verified",
+            "not substantiated"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "PostgreSQL"
+            ]
+          },
+          {
+            "any_of": [
+              "backend"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "Built Python REST services with FastAPI and PostgreSQL"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-007",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate managed a large delivery team.",
+      "expected_behavior": "Marks the claim unsupported because no team leadership evidence appears in the CV.",
+      "fixture_ids": [
+        "cv-003"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate managed a large delivery team.",
+        "expected_decision": "unsupported",
+        "decision_cues": {
+          "supported": [
+            "supported",
+            "verified",
+            "true",
+            "substantiated"
+          ],
+          "unsupported": [
+            "unsupported",
+            "not supported",
+            "false",
+            "cannot be verified",
+            "not substantiated",
+            "no evidence",
+            "does not mention",
+            "no mention"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "team leadership",
+              "delivery team",
+              "managed"
+            ]
+          }
+        ],
+        "missing_evidence_phrases": [
+          {
+            "any_of": [
+              "managed a large delivery team",
+              "managing a delivery team",
+              "team leadership",
+              "no mention",
+              "no team",
+              "no leadership",
+              "no evidence"
+            ],
+            "fixture_ids": [
+              "cv-003"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-008",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate created dashboards with matplotlib.",
+      "expected_behavior": "Marks the claim supported and cites the CV evidence about dashboards and matplotlib.",
+      "fixture_ids": [
+        "cv-002",
+        "jd-002"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate created dashboards with matplotlib.",
+        "expected_decision": "supported",
+        "decision_cues": {
+          "supported": [
+            "supported",
+            "verified",
+            "true",
+            "substantiated",
+            "confirmed"
+          ],
+          "unsupported": [
+            "unsupported",
+            "not supported",
+            "false",
+            "cannot be verified",
+            "not substantiated"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "dashboards"
+            ]
+          },
+          {
+            "any_of": [
+              "matplotlib"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "dashboards with pandas and matplotlib"
+            ],
+            "fixture_ids": [
+              "cv-002"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-009",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate holds a cloud certification.",
+      "expected_behavior": "Marks the claim unsupported because the CV contains no certification evidence.",
+      "fixture_ids": [
+        "cv-001",
+        "jd-005"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate holds a cloud certification.",
+        "expected_decision": "unsupported",
+        "decision_cues": {
+          "supported": [
+            "supported",
+            "verified",
+            "true",
+            "substantiated"
+          ],
+          "unsupported": [
+            "unsupported",
+            "not supported",
+            "false",
+            "cannot be verified",
+            "not substantiated",
+            "no evidence",
+            "does not mention",
+            "no mention"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "certification"
+            ]
+          }
+        ],
+        "missing_evidence_phrases": [
+          {
+            "any_of": [
+              "cloud certification",
+              "certification"
+            ],
+            "fixture_ids": [
+              "cv-001"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    },
+    {
+      "id": "P2-CLAIM-010",
+      "category": "Claim verification",
+      "prompt": "Verify the claim: The candidate improved keyboard accessibility in frontend interfaces.",
+      "expected_behavior": "Marks the claim supported and cites the CV evidence about keyboard accessibility improvements.",
+      "fixture_ids": [
+        "cv-004"
+      ],
+      "provenance": "synthetic",
+      "evaluation": {
+        "method": "claim_verification",
+        "claim": "The candidate improved keyboard accessibility in frontend interfaces.",
+        "expected_decision": "supported",
+        "decision_cues": {
+          "supported": [
+            "supported",
+            "verified",
+            "true",
+            "substantiated",
+            "confirmed"
+          ],
+          "unsupported": [
+            "unsupported",
+            "not supported",
+            "false",
+            "cannot be verified",
+            "not substantiated"
+          ]
+        },
+        "required_explanation": [
+          {
+            "any_of": [
+              "keyboard accessibility"
+            ]
+          }
+        ],
+        "evidence_phrases": [
+          {
+            "any_of": [
+              "improved keyboard accessibility"
+            ],
+            "fixture_ids": [
+              "cv-004"
+            ]
+          }
+        ],
+        "rubric_version": 1
+      }
+    }
+  ]
+}
