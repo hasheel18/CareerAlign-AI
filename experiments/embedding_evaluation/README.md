@@ -1,9 +1,9 @@
-# Phase 3A: embedding evaluation dataset
+# Phase 3A: Retrieval Evaluation Dataset
 
 ## Purpose and scope
 
-This directory defines the dataset foundation for comparing **local embedding
-models** on CV evidence retrieval. The benchmark asks: given a job-related
+This directory defines the dataset foundation for **retrieval evaluation** with
+alternative local embedding models. The benchmark asks: given a job-related
 query, which CV evidence passages should be retrieved?
 
 Milestone 3A is limited to dataset creation, validation, fingerprinting, tests,
@@ -270,7 +270,12 @@ Invalid-dataset cases use in-memory copies of the document.
 
 ---
 
-## Phase 3B: benchmark execution and results
+## Phase 3B: Comparative Retrieval Evaluation Using Local Embedding Models
+
+Phase 3B compares retrieval effectiveness using three alternative embedding
+models. Retrieval uses cosine similarity over L2-normalized embeddings with
+deterministic passage-ID tie-breaking, and is evaluated with nDCG@10,
+Recall@5/10, and MRR@10 under closed-world relevance.
 
 ### Experimental setup
 
