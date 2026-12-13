@@ -2,9 +2,9 @@
 
 > Agentic RAG for evidence-grounded CV adaptation.
 
-**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation implementation and the first live evaluation are complete; Phases 3–15 are pending. No production LLM has been selected.
+**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is completed; Phase 3 — Retrieval Evaluation is completed; Phases 4–15 are pending. No production LLM or embedding model has been selected.
 
-Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below remain target design, except for the Phase 2 evaluation subsystem. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the synthetic dataset, provider-neutral harness, execution storage, automated runner, metrics layer, and first live evaluation are complete. Application code outside the evaluation subsystem has not been implemented yet.
+Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below remain target design, except for the Phase 2 evaluation subsystem and the Phase 3 retrieval evaluation harness. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the synthetic dataset, provider-neutral harness, execution storage, automated runner, metrics layer, and first live evaluation are complete. The Phase 3A retrieval evaluation dataset and Phase 3B comparative retrieval evaluation are complete and documented. Application code outside the evaluation subsystems has not been implemented yet.
 
 ## Project overview
 
@@ -44,13 +44,13 @@ Evaluation will compare **LLM-only**, **traditional RAG**, and **Agentic RAG** a
 - Claim verification against the original CV.
 - Bounded correction loop for revise-and-verify cycles.
 - Verified CV export only after successful verification.
-- Experiment harnesses for LLM, embedding model, and vector database selection.
+- Experiment harnesses for LLM selection, comparative retrieval evaluation of embedding components, and vector database selection.
 - Evaluation with Ragas and Pytest.
 - Minimal FastAPI backend and React/Vite/Tailwind interface for future demos.
 
 ## Proposed AI architecture
 
-The architecture below is the target design; the agents, retrieval pipeline, adaptation, and verification components are not implemented yet. The Phase 2 provider-neutral evaluation harness is implemented in `experiments/llm_evaluation/`; it does not perform CV adaptation or claim verification on real candidates.
+The architecture below is the target design; the agents, retrieval pipeline, adaptation, verification, and orchestration components are not implemented yet. The Phase 2 provider-neutral evaluation harness is implemented in `experiments/llm_evaluation/`, and the Phase 3 retrieval evaluation harness is implemented in `experiments/embedding_evaluation/`; neither performs CV adaptation or claim verification on real candidates.
 
 ### Research Agent
 
@@ -87,15 +87,15 @@ Successful verification permits CV export. Unresolved unsupported claims require
 - Frontend: **React**, **Vite**, **Tailwind CSS**
 - Evaluation: **Ragas**, **Pytest**
 
-These choices are selected as the project's working stack. Project dependencies are managed using `uv` through `pyproject.toml` and `uv.lock`. Application code outside the evaluation subsystem has not been implemented yet.
+These choices are selected as the project's working stack. Project dependencies are managed using `uv` through `pyproject.toml` and `uv.lock`. Application code outside the evaluation subsystems has not been implemented yet.
 
 ### Under evaluation
 
 - **LLM provider and model** — Google Gemini and Groq are evaluation candidates only; see [Phase 2 API configuration](#phase-2-api-configuration) for approved model IDs and project-specific rate-limit observations.
-- **Embedding model** — to be selected after embedding evaluation.
+- **Embedding model** — to be selected; comparative retrieval evaluation is complete, but no production model has been chosen.
 - **Vector database** — to be selected after vector database evaluation.
 
-These selections will be justified through the experiments in `experiments/llm_evaluation/`, `experiments/embedding_evaluation/`, and `experiments/vector_db_evaluation/`. No final model or database has been chosen.
+These selections will be justified through the LLM evaluation, retrieval evaluation, and vector database evaluation experiments in `experiments/llm_evaluation/`, `experiments/embedding_evaluation/`, and `experiments/vector_db_evaluation/`. No final model or database has been chosen.
 
 ### Hosting
 
@@ -108,7 +108,7 @@ The Phase 2 API access and dependency configuration milestone is completed and r
 ### Approved evaluation candidates
 
 | Candidate | Provider | Model ID | Observed RPM | Observed TPM | Observed RPD |
-|---|---|---:|---:|---:|---:|
+|---|---|---|---:|---:|---:|
 | Gemini 3.5 Flash-Lite | Google | `gemini-3.5-flash-lite` | 15 | 250000 | 500 |
 | GPT-OSS 120B | Groq | `openai/gpt-oss-120b` | 30 | 8000 | 1000 |
 | GPT-OSS 20B | Groq | `openai/gpt-oss-20b` | 30 | 8000 | 1000 |
@@ -118,7 +118,7 @@ The values above are **project-specific observations** for this project's free-t
 ### Initial connectivity results
 
 | Candidate | Result | Latency | Token usage |
-|---|---:|---:|---:|
+|---|---|---:|---:|
 | Gemini 3.5 Flash-Lite | OK | 1.515 s | 7 total tokens |
 | GPT-OSS 120B | OK | 0.727 s | 137 total tokens |
 | GPT-OSS 20B | OK | 0.382 s | 117 total tokens |
@@ -162,7 +162,7 @@ The following practices will guide implementation as code is introduced in later
 - Architecture Decision Records for significant technology and architecture decisions when authorized.
 - Supervised AI-assisted development with plans, explanations, and developer approval before implementation.
 
-Pytest is installed in the pinned Phase 2 environment, and an offline test suite exists under `tests/` covering dataset, harness, storage, runner, metrics, and configuration behavior. Ruff, mypy, ESLint, Prettier, and GitHub Actions remain planned and have not been installed or configured for the project yet.
+Pytest is installed; the offline suite under `tests/` covers Phase 2 dataset, harness, storage, runner, metrics, and configuration behavior, and the Phase 3A and Phase 3B test suites cover the retrieval evaluation dataset, formatting, retrieval, metrics, measurement, results, and runner. Ruff, mypy, ESLint, Prettier, and GitHub Actions remain planned and have not been installed or configured for the project yet.
 
 ## Collaborative development workflow
 
@@ -206,6 +206,7 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 │   ├── datasets/
 │   │   ├── .gitkeep
 │   │   ├── README.md
+│   │   ├── embedding_evaluation_cases.json
 │   │   ├── llm_evaluation_cases.json
 │   │   └── synthetic_fixtures.json
 │   ├── metrics/
@@ -221,7 +222,17 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 │       ├── .gitkeep
 │       └── README.md
 ├── experiments/
-│   ├── embedding_evaluation/.gitkeep
+│   ├── embedding_evaluation/
+│   │   ├── .gitkeep
+│   │   ├── README.md
+│   │   ├── dataset.py
+│   │   ├── formatting.py
+│   │   ├── measurement.py
+│   │   ├── metrics.py
+│   │   ├── models.py
+│   │   ├── results.py
+│   │   ├── retrieval.py
+│   │   └── runner.py
 │   ├── llm_evaluation/
 │   │   ├── .gitkeep
 │   │   ├── README.md
@@ -250,6 +261,16 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 ├── frontend/.gitkeep
 └── tests/
     ├── .gitkeep
+    ├── embedding_evaluation/
+    │   ├── __init__.py
+    │   ├── test_formatting.py
+    │   ├── test_measurement.py
+    │   ├── test_metrics.py
+    │   ├── test_models.py
+    │   ├── test_results.py
+    │   ├── test_retrieval.py
+    │   └── test_runner.py
+    ├── test_embedding_evaluation_dataset.py
     ├── test_llm_evaluation_dataset.py
     └── llm_evaluation/
         ├── test_adapter_contract.py
@@ -276,13 +297,13 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 
 ## Development roadmap
 
-Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first live evaluation are complete, with no production model selected; Phases 3–15 are pending.
+Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first live evaluation are complete, with no production model selected; Phase 3A (Retrieval Evaluation Dataset) and Phase 3B (Comparative Retrieval Evaluation Using Local Embedding Models) are completed and documented; Phases 4–15 are pending.
 
 | Phase | Name | Status |
 |---:|---|---|
 | 1 | Project initialization | Completed |
 | 2 | LLM evaluation | Completed: implementation and first live evaluation; no production selection |
-| 3 | Embedding model evaluation | Pending |
+| 3 | Retrieval evaluation | Completed |
 | 4 | Vector database evaluation | Pending |
 | 5 | LangGraph fundamentals | Pending |
 | 6 | Data processing and ingestion | Pending |
@@ -295,6 +316,33 @@ Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first li
 | 13 | React frontend | Pending |
 | 14 | System testing and security | Pending |
 | 15 | Documentation and deployment | Pending |
+
+## Phase 3B: Comparative Retrieval Evaluation Using Local Embedding Models
+
+Phase 3B compared retrieval effectiveness using three alternative local,
+CPU-only embedding models:
+`sentence-transformers/all-MiniLM-L6-v2`, `intfloat/e5-small-v2`, and
+`BAAI/bge-small-en-v1.5`. The benchmark used the Phase 3A synthetic dataset
+(120 passages, 40 queries, 185 graded judgments) with closed-world relevance.
+Exact cosine similarity over L2-normalized vectors was ranked deterministically
+and scored with graded nDCG@10 (primary), Recall@5/10, and MRR@10 at two
+relevance thresholds. The comparison therefore measures retrieval effectiveness
+using different embedding models, not an intrinsic ranking of embedding model
+quality. Each model ran in three fresh processes with one BLAS thread and 25 ms
+RSS sampling.
+
+Headline results across three runs (40 queries per run):
+
+| Model | nDCG@10 | Mean p50 | Calls/sec |
+|---|---:|---:|---:|
+| all-MiniLM-L6-v2 | 0.5263 | 0.6616 s | 1.507 |
+| intfloat/e5-small-v2 | 0.4985 | 1.4314 s | 0.697 |
+| BAAI/bge-small-en-v1.5 | 0.5275 | 1.4603 s | 0.689 |
+
+These are measurements on a small synthetic English benchmark, not a production
+model selection or evidence of real-world retrieval quality. See
+[the detailed Phase 3B documentation](experiments/embedding_evaluation/README.md)
+for methodology, full metrics, memory results, limitations, and reproducibility.
 
 ## Getting started
 
@@ -440,14 +488,28 @@ The first live evaluation produced 540 attempted executions, 520 completed respo
 
 Overall, 503 of 520 scorable completions passed (0.9673) and 17 failed. Per-category tables, failure examples, rubric identity, and limitations remain in [`evaluation/metrics/README.md`](evaluation/metrics/README.md). These are candidate-model, rubric-based observations; they are not a weighted benchmark, production ranking, or model-selection decision.
 
+### Completed milestone: Phase 3A retrieval evaluation dataset
+
+- `evaluation/datasets/embedding_evaluation_cases.json` defines 120 passages, 40 queries, and 185 graded relevance judgments for CV evidence retrieval.
+- `experiments/embedding_evaluation/dataset.py` provides loading, validation, and fingerprinting; the approved fingerprint is `emb-0f9ea5242a8a65554aca4c8168989a00654024898d06abf68a12c4969dade9c2`.
+- `tests/test_embedding_evaluation_dataset.py` validates the dataset offline.
+- Methodology, limitations, and the Phase 3B design contract are documented in [`experiments/embedding_evaluation/README.md`](experiments/embedding_evaluation/README.md).
+
+### Completed milestone: Phase 3B comparative retrieval evaluation
+
+- `experiments/embedding_evaluation/` implements model formatting, retrieval, graded metrics, timing/memory measurement, result persistence, and a fresh-process benchmark runner.
+- Three approved embedding components were compared under CPU-only execution with one thread and 25 ms RSS sampling; the results are summarized above and detailed in [`experiments/embedding_evaluation/README.md`](experiments/embedding_evaluation/README.md).
+- Offline tests covering Phase 3 behavior live in `tests/embedding_evaluation/`.
+
 ### Not yet implemented / out of scope
 
 - Research Agent, retrieval pipeline, Adaptation Agent, Verification Agent, and LangGraph orchestration functionality.
 - Ragas-based LLM-only, traditional RAG, and Agentic RAG comparison.
 - Weighted benchmark reports and production model selection; the metrics layer reports categories separately and does not rank models.
 - Final LLM, embedding model, and vector database selection.
+- Remaining planned quality tooling; Pytest and the Phase 2/Phase 3 test suites are in place.
 - Verified CV export.
 - FastAPI backend and React frontend.
 - Deployment.
 
-CareerAlign AI remains under active development. Phase 1 is completed; Phase 2 implementation and the first live evaluation are complete; no AI application functionality should be assumed available yet, and no production LLM has been selected.
+CareerAlign AI remains under active development. Phase 1 is completed; Phase 2 implementation and the first live evaluation are complete; Phase 3 — Retrieval Evaluation is completed; no AI application functionality should be assumed available yet, and no production LLM or embedding model has been selected.
