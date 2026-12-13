@@ -75,6 +75,35 @@ nDCG@10 / Recall@10 / MRR@10 cutoffs and are never counted as retrieved. When
 every eligible passage was returned, evaluation is valid even with fewer than
 10 passages. Filtered results are reported separately from full-corpus results.
 
+## Backends (PR 2)
+
+`backends/` provides three interchangeable adapters plus shared helpers:
+
+- `qdrant_local.py` — `QdrantClient(path=...)` embedded persistent mode only.
+  Local mode performs exhaustive in-process search and exact search is
+  requested where the API supports it. It is not server-representative; its
+  filtering is not evidence of server-side indexed-filter performance. No
+  Docker, server, cloud, or network setup is used.
+- `chroma.py` — `chromadb.PersistentClient` with `hnsw:space=cosine` and no
+  embedding function. ChromaDB HNSW search is **approximate**; candidates are
+  re-ranked deterministically and any approximation loss is reported as a
+  measured delta rather than assumed away.
+- `faiss_cpu.py` — CPU-only `IndexFlatIP` exact inner-product search, subject to
+  float32 precision. Metadata lives in a canonical sidecar; filtering is
+  applied around the full index search.
+
+All adapters receive precomputed vectors through `build()`, look up query
+vectors by `query_id`, request the complete eligible candidate set, and return
+`VectorHit` results ordered by descending score with ascending `passage_id`
+tie-breaking. Adapters never encode text, load models, or normalize vectors.
+Persistence/reopen is exposed through adapter-specific `open()`/`close()` (and
+`save()` for FAISS), not through the common protocol.
+
+Dependencies are added through `uv add` with exact pins:
+`qdrant-client==1.20.1`, `chromadb==1.5.9`, `faiss-cpu==1.16.1`. ChromaDB brings
+the largest transitive footprint (including onnxruntime and uvicorn); this is
+recorded as an evaluation cost, not a production recommendation.
+
 ## Files
 
 | File | Responsibility |
@@ -84,6 +113,10 @@ every eligible passage was returned, evaluation is valid even with fewer than
 | `filters.py` | Field conditions, eligible-set derivation |
 | `baseline.py` | NumPy exact control wrapping Phase 3 `run_retrieval` |
 | `metrics.py` | Filtered views, validated padding, Phase 3 metric delegation |
+| `backends/base.py` | Shared vector lookup, metadata, filtering, deterministic ranking helpers |
+| `backends/qdrant_local.py` | Qdrant local persistent adapter |
+| `backends/chroma.py` | ChromaDB PersistentClient adapter |
+| `backends/faiss_cpu.py` | FAISS CPU IndexFlatIP adapter |
 | `README.md` | This contract |
 
 ## Tests
