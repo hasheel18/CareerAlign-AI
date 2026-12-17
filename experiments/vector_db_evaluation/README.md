@@ -127,3 +127,92 @@ uv run pytest -q tests/vector_db_evaluation
 
 All tests are offline and use in-memory fixtures and fake embedding models.
 No real backend, model weight, network call, or benchmark run is involved.
+
+## Phase 4B: Runner and measurement (PR 3)
+
+PR 3 adds `measurement.py`, `results.py`, and `runner.py`. It changes no Phase 3
+file and no PR 1/PR 2 contract. It never selects a production vector database.
+
+### Execution flow
+
+1. **`--prepare-frozen`** performs the one-time vector generation through the
+   Phase 3 model loader with the approved frozen encoder and writes a canonical
+   artifact under `runtime/vector_db_evaluation/frozen/vectors.json`. This step
+   is explicit and uses `HF_HUB_OFFLINE=1` (local cache only). Children load the
+   artifact and never load a model or generate embeddings.
+2. **Correctness mode** (`--mode correctness`) builds the NumPy control and one
+   factory candidate in a fresh process, queries the full corpus and every
+   requested filter slice, evaluates both with the unchanged Phase 3 metrics,
+   and writes `parity/<run_id>.json` plus `parity/index.json`. No timing,
+   memory, or persistence measurement occurs in this mode.
+3. **Performance mode** (default) runs every (backend × repetition) in its own
+   process, writes `runs/<run_id>.json`, and aggregates per backend into
+   `summaries/<backend>.json`. Failures are preserved as explicit records.
+
+The NumPy exact control is `baseline.NumpyExactBaseline(dataset)` and is used
+only in correctness mode. It is **not** registered in `build_adapter()` and is
+never a performance candidate. Only `qdrant_local`, `chroma`, and `faiss_cpu`
+are constructed through the PR 2 factory.
+
+### Reproducibility controls
+
+- Identical frozen vectors are loaded from one artifact by every run.
+- Each child receives `OMP_NUM_THREADS`, `MKL_NUM_THREADS`,
+  `OPENBLAS_NUM_THREADS`, `NUMEXPR_NUM_THREADS`, and
+  `VECLIB_MAXIMUM_THREADS` in its environment at process creation, before any
+  numerical library is imported; a child-side assertion rejects mismatches.
+  `HF_HUB_OFFLINE=1` is also set.
+- Warm-up (default 3 full query sweeps) is excluded from measured latency.
+  Default measurement is 3 timed sweeps at k=10 with 25 ms RSS sampling.
+- Cleanup runs in `finally` for both success and failure.
+- Each result records five fingerprints: dataset, vector, backend, dependency,
+  and environment, plus the frozen encoder identity and the effective config.
+
+### Measurements
+
+- `build.elapsed_seconds`: client creation, index creation, and insertion.
+- `query.p50_seconds`, `query.p95_seconds`, `query.queries_per_second`: warm
+  latency over full query sweeps; `sweeps_per_second` is also retained.
+- `memory`: pre-build/pre-query/post-measurement RSS and high-water bytes with
+  explicit monotonicity and interpretation limitations. High-water is
+  process-level and is not attributed exactly to build or query.
+- `storage`: recursive logical byte footprint after close and before reopen.
+- `persistence`: `save_duration_seconds` (only where an explicit `save()`
+  exists; otherwise `implicit_in_build` and `null`), `close_duration_seconds`,
+  `reopen_duration_seconds`, and post-reopen `roundtrip` verification of IDs,
+  ranks, and scores (tolerance 1e-5). These are excluded from query latency.
+- Retrieval quality uses `metrics.evaluate_backend()`; parity uses
+  `metrics.parity_deltas()` against the NumPy control.
+
+### Result files
+
+```
+runtime/vector_db_evaluation/
+├── frozen/vectors.json
+├── runs/<run_id>.json           # performance, one per backend × repetition
+├── summaries/<backend>.json      # aggregate, no ranking
+├── parity/<run_id>.json          # correctness, one per backend
+└── parity/index.json
+```
+
+### Commands
+
+```bash
+uv run python -m experiments.vector_db_evaluation.runner --list-backends
+uv run python -m experiments.vector_db_evaluation.runner --validate-only
+uv run python -m experiments.vector_db_evaluation.runner --prepare-frozen
+uv run python -m experiments.vector_db_evaluation.runner --mode correctness --all
+uv run python -m experiments.vector_db_evaluation.runner --mode performance --all
+```
+
+Do not execute these benchmark commands without explicit authorization.
+
+### Limitations
+
+- Qdrant local mode is exhaustive and not server-representative; its filtering
+  is not evidence of indexed server-side filter performance.
+- ChromaDB HNSW is approximate; parity deltas quantify the measured loss.
+- FAISS uses float32 and a metadata sidecar; reopen scores are compared with
+  tolerance rather than assumed exact.
+- Thread limits and package versions must match for cross-run comparison.
+- Storage footprint counts logical file sizes, not allocated blocks.
