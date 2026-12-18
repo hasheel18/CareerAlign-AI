@@ -2,9 +2,9 @@
 
 > Agentic RAG for evidence-grounded CV adaptation.
 
-**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is completed; Phase 3 — Retrieval Evaluation is completed; Phases 4–15 are pending. No production LLM or embedding model has been selected.
+**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is completed; Phase 3 — Retrieval Evaluation is completed; Phase 4 — Vector Database Evaluation has an implemented and tested harness but no executed benchmark, committed result artifacts, or backend selection; Phases 5–15 are pending. No production LLM, embedding model, or vector database has been selected.
 
-Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below remain target design, except for the Phase 2 evaluation subsystem and the Phase 3 retrieval evaluation harness. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the synthetic dataset, provider-neutral harness, execution storage, automated runner, metrics layer, and first live evaluation are complete. The Phase 3A retrieval evaluation dataset and Phase 3B comparative retrieval evaluation are complete and documented. Application code outside the evaluation subsystems has not been implemented yet.
+Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below remain target design, except for the Phase 2 evaluation subsystem, the Phase 3 retrieval evaluation harness, and the Phase 4 vector database evaluation harness. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the synthetic dataset, provider-neutral harness, execution storage, automated runner, metrics layer, and first live evaluation are complete. The Phase 3A retrieval evaluation dataset and Phase 3B comparative retrieval evaluation are complete and documented. The Phase 4 vector database evaluation contracts, backend adapters, runner, and measurement layer are implemented and covered by offline tests; no benchmark has been run, no result artifacts are committed, and no backend has been selected. Application code outside the evaluation subsystems has not been implemented yet.
 
 ## Project overview
 
@@ -50,7 +50,7 @@ Evaluation will compare **LLM-only**, **traditional RAG**, and **Agentic RAG** a
 
 ## Proposed AI architecture
 
-The architecture below is the target design; the agents, retrieval pipeline, adaptation, verification, and orchestration components are not implemented yet. The Phase 2 provider-neutral evaluation harness is implemented in `experiments/llm_evaluation/`, and the Phase 3 retrieval evaluation harness is implemented in `experiments/embedding_evaluation/`; neither performs CV adaptation or claim verification on real candidates.
+The architecture below is the target design; the agents, retrieval pipeline, adaptation, verification, and orchestration components are not implemented yet. The Phase 2 provider-neutral evaluation harness is implemented in `experiments/llm_evaluation/`, the Phase 3 retrieval evaluation harness in `experiments/embedding_evaluation/`, and the Phase 4 vector database evaluation harness in `experiments/vector_db_evaluation/`; none performs CV adaptation or claim verification on real candidates.
 
 ### Research Agent
 
@@ -93,7 +93,7 @@ These choices are selected as the project's working stack. Project dependencies 
 
 - **LLM provider and model** — Google Gemini and Groq are evaluation candidates only; see [Phase 2 API configuration](#phase-2-api-configuration) for approved model IDs and project-specific rate-limit observations.
 - **Embedding model** — to be selected; comparative retrieval evaluation is complete, but no production model has been chosen.
-- **Vector database** — to be selected after vector database evaluation.
+- **Vector database** — to be selected; the Phase 4 comparison harness is implemented, but no benchmark has been run and no backend has been selected.
 
 These selections will be justified through the LLM evaluation, retrieval evaluation, and vector database evaluation experiments in `experiments/llm_evaluation/`, `experiments/embedding_evaluation/`, and `experiments/vector_db_evaluation/`. No final model or database has been chosen.
 
@@ -162,7 +162,7 @@ The following practices will guide implementation as code is introduced in later
 - Architecture Decision Records for significant technology and architecture decisions when authorized.
 - Supervised AI-assisted development with plans, explanations, and developer approval before implementation.
 
-Pytest is installed; the offline suite under `tests/` covers Phase 2 dataset, harness, storage, runner, metrics, and configuration behavior, and the Phase 3A and Phase 3B test suites cover the retrieval evaluation dataset, formatting, retrieval, metrics, measurement, results, and runner. Ruff, mypy, ESLint, Prettier, and GitHub Actions remain planned and have not been installed or configured for the project yet.
+Pytest is installed; the offline suite under `tests/` covers Phase 2 dataset, harness, storage, runner, metrics, and configuration behavior; the Phase 3A and Phase 3B test suites cover the retrieval evaluation dataset, formatting, retrieval, metrics, measurement, results, and runner; and the Phase 4 test suites under `tests/vector_db_evaluation/` cover frozen vectors, filtering, the NumPy baseline, metric integration, measurement, result schemas and aggregation, the runner, and all three backend adapters. Ruff, mypy, ESLint, Prettier, and GitHub Actions remain planned and have not been installed or configured for the project yet.
 
 ## Collaborative development workflow
 
@@ -257,7 +257,23 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 │   │       ├── serialization.py
 │   │       ├── storage.py
 │   │       └── structured.py
-│   └── vector_db_evaluation/.gitkeep
+│   └── vector_db_evaluation/
+│       ├── .gitkeep
+│       ├── README.md
+│       ├── backends/
+│       │   ├── __init__.py
+│       │   ├── base.py
+│       │   ├── chroma.py
+│       │   ├── faiss_cpu.py
+│       │   └── qdrant_local.py
+│       ├── baseline.py
+│       ├── filters.py
+│       ├── measurement.py
+│       ├── metrics.py
+│       ├── results.py
+│       ├── runner.py
+│       ├── store.py
+│       └── vectors.py
 ├── frontend/.gitkeep
 └── tests/
     ├── .gitkeep
@@ -272,7 +288,7 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
     │   └── test_runner.py
     ├── test_embedding_evaluation_dataset.py
     ├── test_llm_evaluation_dataset.py
-    └── llm_evaluation/
+    ├── llm_evaluation/
         ├── test_adapter_contract.py
         ├── test_cases.py
         ├── test_check_connectivity.py
@@ -293,18 +309,35 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
         ├── test_storage.py
         ├── test_storage_recovery.py
         └── test_structured.py
+    └── vector_db_evaluation/
+        ├── __init__.py
+        ├── backends/
+        │   ├── __init__.py
+        │   ├── conftest.py
+        │   ├── test_base.py
+        │   ├── test_chroma.py
+        │   ├── test_cross_backend_parity.py
+        │   ├── test_faiss_cpu.py
+        │   └── test_qdrant_local.py
+        ├── conftest.py
+        ├── test_baseline_and_metrics.py
+        ├── test_filters.py
+        ├── test_measurement.py
+        ├── test_results.py
+        ├── test_runner.py
+        └── test_vectors.py
 ```
 
 ## Development roadmap
 
-Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first live evaluation are complete, with no production model selected; Phase 3A (Retrieval Evaluation Dataset) and Phase 3B (Comparative Retrieval Evaluation Using Local Embedding Models) are completed and documented; Phases 4–15 are pending.
+Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first live evaluation are complete, with no production model selected; Phase 3A (Retrieval Evaluation Dataset) and Phase 3B (Comparative Retrieval Evaluation Using Local Embedding Models) are completed and documented; Phase 4 — Vector Database Evaluation has an implemented and tested harness but no executed benchmark, committed result artifacts, or backend selection; Phases 5–15 are pending.
 
 | Phase | Name | Status |
 |---:|---|---|
 | 1 | Project initialization | Completed |
 | 2 | LLM evaluation | Completed: implementation and first live evaluation; no production selection |
 | 3 | Retrieval evaluation | Completed |
-| 4 | Vector database evaluation | Pending |
+| 4 | Vector database evaluation | In progress: contracts, adapters, runner, and measurement implemented; no benchmark run and no backend selected |
 | 5 | LangGraph fundamentals | Pending |
 | 6 | Data processing and ingestion | Pending |
 | 7 | RAG pipeline implementation | Pending |
@@ -343,6 +376,32 @@ These are measurements on a small synthetic English benchmark, not a production
 model selection or evidence of real-world retrieval quality. See
 [the detailed Phase 3B documentation](experiments/embedding_evaluation/README.md)
 for methodology, full metrics, memory results, limitations, and reproducibility.
+
+## Phase 4: Vector database evaluation
+
+Phase 4 compares local vector database backends on the unchanged Phase 3 retrieval
+dataset: Qdrant local persistent mode, ChromaDB `PersistentClient`, FAISS CPU, and
+the NumPy exact retrieval control. One frozen embedding configuration
+(`sentence-transformers/all-MiniLM-L6-v2` at the approved revision) is generated
+once from the local model cache and injected into every backend, so backends
+never encode text or load a model. The shared `VectorStore` contract, frozen-vector
+validation, metadata filtering, and reuse of the unchanged Phase 3 metrics are
+implemented in `experiments/vector_db_evaluation/`.
+
+The harness also implements three interchangeable adapters behind a lazy factory;
+a fresh-process runner with correctness (parity against the NumPy control) and
+performance modes; timing, memory, storage, and persistence measurement; and strict
+per-backend result schemas with recorded dataset, vector, backend, dependency, and
+environment fingerprints. Generated artifacts stay under the ignored
+`runtime/vector_db_evaluation/` directory, and aggregates are reported per backend
+without ranking them.
+
+**No benchmark has been executed for Phase 4, no result artifacts are committed,
+and no vector database winner has been selected.** Offline tests under
+`tests/vector_db_evaluation/` cover the contracts, adapters, runner, and
+measurement; they do not execute a benchmark or download a model. See
+[the detailed Phase 4 documentation](experiments/vector_db_evaluation/README.md)
+for the contract, CLI options, defaults, and limitations.
 
 ## Getting started
 
@@ -506,10 +565,11 @@ Overall, 503 of 520 scorable completions passed (0.9673) and 17 failed. Per-cate
 - Research Agent, retrieval pipeline, Adaptation Agent, Verification Agent, and LangGraph orchestration functionality.
 - Ragas-based LLM-only, traditional RAG, and Agentic RAG comparison.
 - Weighted benchmark reports and production model selection; the metrics layer reports categories separately and does not rank models.
-- Final LLM, embedding model, and vector database selection.
-- Remaining planned quality tooling; Pytest and the Phase 2/Phase 3 test suites are in place.
+- Final LLM, embedding model, and vector database selection; Phase 4 has no executed benchmark or winner.
+- Executed Phase 4 correctness or performance runs and committed Phase 4 result artifacts.
+- Remaining planned quality tooling; Pytest and the Phase 2/Phase 3/Phase 4 test suites are in place.
 - Verified CV export.
 - FastAPI backend and React frontend.
 - Deployment.
 
-CareerAlign AI remains under active development. Phase 1 is completed; Phase 2 implementation and the first live evaluation are complete; Phase 3 — Retrieval Evaluation is completed; no AI application functionality should be assumed available yet, and no production LLM or embedding model has been selected.
+CareerAlign AI remains under active development. Phase 1 is completed; Phase 2 implementation and the first live evaluation are complete; Phase 3 — Retrieval Evaluation is completed; Phase 4 — Vector Database Evaluation has an implemented harness with no executed benchmark or backend selection; no AI application functionality should be assumed available yet, and no production LLM, embedding model, or vector database has been selected.
