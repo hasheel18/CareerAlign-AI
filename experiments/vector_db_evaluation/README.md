@@ -10,11 +10,11 @@ NumPy baseline, filtering, metric integration, three backend adapters, a
 fresh-process runner, and timing, memory, storage, and persistence measurement.
 
 No Phase 3 file is modified, and no Phase 3 metric formula is redefined here.
-The harness can prepare a frozen vector artifact and validate its configuration,
-but **no benchmark has been executed, no result artifacts are committed, and no
-production backend has been selected**. Benchmark modes require explicit
-authorization, and their generated files stay under the ignored `runtime/`
-directory.
+The harness prepared a frozen vector artifact and executed both correctness and
+performance benchmarks; the measured results are reported below. Generated
+files stay under the ignored `runtime/` directory and are not committed.
+**No production backend has been selected.** Re-running benchmark modes requires
+explicit authorization.
 
 ## Frozen vectors: generation versus injection
 
@@ -205,6 +205,88 @@ are constructed through the lazy `build_adapter()` factory.
 - Retrieval quality uses `metrics.evaluate_backend()`; parity uses
   `metrics.parity_deltas()` against the NumPy control.
 
+### Results (benchmark group `vdb-group-20261220T102325Z-7a7bb42f`)
+
+All measurements below are **same-environment observations**, not a universal
+ranking and not a production selection. Values are derived from the ignored
+runtime artifacts; tables round for display while the JSON records retain full
+precision.
+
+**Configuration and identity**
+
+- Backends: `qdrant_local`, `chroma`, `faiss_cpu`; control: `numpy-exact`
+  (correctness only). `threads=1`, `k=10`, `repetitions=3` (correctness uses one
+  repetition per backend), `warmup_calls=3`, `measured_repetitions=3`,
+  `sampling_interval_ms=25`, `roundtrip_tolerance=1e-5`; performance runs used
+  `filters=[]`.
+- Frozen encoder: `sentence-transformers/all-MiniLM-L6-v2` at revision
+  `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (see above).
+- Dataset fingerprint: `emb-0f9ea5242a8a65554aca4c8168989a00654024898d06abf68a12c4969dade9c2`.
+  Vector fingerprint: `vdb-2c3201dc0807812bcab8217efe08a70d27ebbc6e25f7bed9e3703186f239b465`.
+  Dependency fingerprint: `vdbdep-f46af36ebefb9a396549677dbc03b1d669e11fbf09a07c10e6ba13d6d6c7be16`.
+  Environment fingerprint: `vdbenv-e8b21b0f450f5c4390bc681171950cc74e062dda136c5ecb0766ae766fc71e04`.
+
+**Correctness (parity against the NumPy control)**
+
+All three correctness groups were executed for all three backends: **9/9
+records completed**, with every reported per-metric delta `0.0`.
+
+| Filter configuration | Records | Slices per record | Reported deltas |
+|---|---:|---|---|
+| none (full corpus) | 3 | `full` | all 7 metrics `0.0` |
+| `category=technical_skills` | 3 | `full`, `filter_1_category=technical_skills` | all 7 metrics `0.0` |
+| `source_profile_id=EMB-CV-001` | 3 | `full`, `filter_1_source_profile_id=EMB-CV-001` | all 7 metrics `0.0` |
+
+The zero deltas are measured equality of the macro-mean Phase 3 metrics against
+the NumPy control on this dataset; they are not proof that the approximate or
+reduced-precision backends are exact in general.
+
+**Performance (3 runs per backend, 9/9 completed, 0 failures)**
+
+| Backend | Build mean (s) | p50 mean (s) | p95 mean (s) | Queries/s mean | Storage per run (bytes) | Reopen mean (s) | Persistence verified |
+|---|---:|---:|---:|---:|---|---:|---:|
+| FAISS CPU | 0.000188 | 0.002548 | 0.002586 | 15,756.04 | 185,926 / 185,926 / 185,926 | 0.012440 | 3/3 |
+| Qdrant local | 0.289366 | 0.039983 | 0.042563 | 995.04 | 504,412 / 504,412 / 504,412 | 0.014745 | 3/3 |
+| Chroma | 0.155938 | 0.100565 | 0.107389 | 389.60 | 684,196 / 684,196 / 684,196 | 0.005299 | 3/3 |
+
+All 9 runs passed post-reopen verification of IDs, ranks, and scores within the
+recorded `1e-5` tolerance. Maximum score deltas were `0.0` for FAISS and Chroma
+and `4.55e-8` for Qdrant. FAISS used an explicit `save()` (mean 0.002547 s);
+Qdrant and Chroma persisted implicitly within `build()`. Reopen and save timings
+are excluded from query latency.
+
+**Process-level high-water memory**
+
+`h_full` is the monotonic **process-level peak working set**, not an
+index-only or backend-attributable figure; it includes the interpreter, native
+backend libraries, and all frozen vector matrices. `P_sample` is the separate
+maximum sampled current RSS estimate.
+
+| Backend | Mean `h_full` (bytes; ≈ MiB) | `h_full` range (bytes) | `P_sample` range (bytes) |
+|---|---:|---|---|
+| FAISS CPU | 51,238,229 (≈48.9) | 51,159,040–51,331,072 | 51,159,040–51,331,072 |
+| Qdrant local | 99,756,715 (≈95.1) | 99,577,856–99,991,552 | 99,553,280–99,966,976 |
+| Chroma | 100,500,821 (≈95.8) | 100,376,576–100,585,472 | 100,368,384–100,577,280 |
+
+Memory limitations recorded with the results: high-water memory cannot be
+reset between build and query phases within a process; high-water minus a phase
+baseline is a lifetime difference, not an exact phase-attributable incremental
+peak; `P_sample` can miss short-lived peaks, adds sampling overhead, and its
+sampler thread may be delayed by native code holding the GIL; persistence,
+close, and reopen occur after the final high-water snapshot and are not
+attributed in these figures.
+
+**Interpretation (measured here, not generalizable)**
+
+- FAISS had the lowest measured latency and process-level high-water memory and
+  the smallest storage footprint **in this environment**.
+- Qdrant local was intermediate in latency and storage; Chroma had the highest
+  query latency and storage but the fastest reopen.
+- These observations depend on the pinned package versions, hardware, one-thread
+  setting, and this dataset. They do **not** establish a production winner;
+  **no backend has been selected**. See Limitations for the Qdrant-local,
+  Chroma-HNSW, and FAISS-float32 caveats.
+
 ### Result files
 
 ```
@@ -216,8 +298,12 @@ runtime/vector_db_evaluation/
 └── parity/index.json
 ```
 
-All of these are generated under the ignored `runtime/` tree; no result
-artifacts are committed to the repository.
+These files are generated under the ignored `runtime/` tree; no raw result
+artifact is committed to the repository. `parity/index.json` is rewritten on
+each correctness invocation and therefore indexes only that invocation's
+records (currently the `source_profile_id=EMB-CV-001` group); the unfiltered and
+category-filtered groups remain in their individual `parity/vdb-check-*.json`
+files.
 
 ### Commands
 
@@ -267,15 +353,17 @@ explicit authorization.
 
 - Qdrant local mode is exhaustive and not server-representative; its filtering
   is not evidence of indexed server-side filter performance.
-- ChromaDB HNSW is approximate; parity deltas quantify the measured loss.
+- ChromaDB HNSW is approximate; measured parity deltas on this dataset were
+  `0.0`, which does not prove exactness in general.
 - FAISS uses float32 and a metadata sidecar; reopen scores are compared with
   tolerance rather than assumed exact.
-- Thread limits and package versions must match for cross-run comparison.
+- Thread limits and package versions must match for cross-run comparison;
+  measurements are not generalized across environments.
 - Storage footprint counts logical file sizes, not allocated blocks.
 
 ## Status
 
 The contracts, adapters, runner, measurement layer, and offline tests are
-implemented. No benchmark has been executed, no result artifacts are committed,
-and no backend winner has been selected. Benchmark commands require explicit
-authorization before use.
+implemented. Correctness and performance benchmarks were executed (results
+above); raw artifacts are ignored and uncommitted, and no backend winner has
+been selected. Re-running benchmark commands requires explicit authorization.
