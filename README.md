@@ -222,6 +222,18 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 │       ├── .gitkeep
 │       └── README.md
 ├── experiments/
+│   ├── __init__.py
+│   ├── langgraph_fundamentals/
+│   │   ├── __init__.py
+│   │   ├── basic_graph.py
+│   │   ├── conditional_graph.py
+│   │   ├── reducer_graph.py
+│   │   ├── parallel_graph.py
+│   │   ├── retry_graph.py
+│   │   ├── checkpoint_graph.py
+│   │   ├── human_review_graph.py
+│   │   ├── streaming_graph.py
+│   │   └── llm_streaming_graph.py
 │   ├── embedding_evaluation/
 │   │   ├── .gitkeep
 │   │   ├── README.md
@@ -276,6 +288,8 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 │       └── vectors.py
 ├── frontend/.gitkeep
 └── tests/
+    ├── langgraph_fundamentals/
+    │   └── test_graphs.py
     ├── .gitkeep
     ├── embedding_evaluation/
     │   ├── __init__.py
@@ -330,7 +344,7 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 
 ## Development roadmap
 
-Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first live evaluation are complete, with no production model selected; Phase 3A (Retrieval Evaluation Dataset) and Phase 3B (Comparative Retrieval Evaluation Using Local Embedding Models) are completed and documented; Phase 4 — Vector Database Evaluation has an implemented harness with executed correctness and performance benchmarks (raw artifacts ignored, not committed) but no backend selection; Phases 5–15 are pending.
+Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first live evaluation are complete, with no production model selected; Phase 3A (Retrieval Evaluation Dataset) and Phase 3B (Comparative Retrieval Evaluation Using Local Embedding Models) are completed and documented; Phase 4 — Vector Database Evaluation has an implemented harness with executed correctness and performance benchmarks (raw artifacts ignored, not committed) but no backend selection. Phase 5 — LangGraph fundamentals is completed through practical exercises and automated tests covering graph construction, state management, conditional routing, parallel execution, retries, checkpointing, human-in-the-loop workflows, and streaming. Phases 6–15 remain pending.
 
 | Phase | Name | Status |
 |---:|---|---|
@@ -338,7 +352,7 @@ Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first li
 | 2 | LLM evaluation | Completed: implementation and first live evaluation; no production selection |
 | 3 | Retrieval evaluation | Completed |
 | 4 | Vector database evaluation | Completed: correctness and performance benchmarks executed; raw artifacts ignored, no backend selected |
-| 5 | LangGraph fundamentals | Pending |
+| 5 | LangGraph fundamentals | Completed: practical exercises and automated tests covering core graph concepts, checkpointing, human-in-the-loop workflows, and LLM streaming |
 | 6 | Data processing and ingestion | Pending |
 | 7 | RAG pipeline implementation | Pending |
 | 8 | Agent tool development | Pending |
