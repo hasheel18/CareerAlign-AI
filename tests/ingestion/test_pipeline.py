@@ -10,6 +10,7 @@ import pytest
 from backend.ingestion.config import ChunkingConfig, IngestionConfig
 from backend.ingestion.errors import (
     EmbeddingFailedError,
+    EmbeddingNotConfiguredError,
     ErrorCode,
     IndexingFailedError,
     IndexingNotConfiguredError,
@@ -23,7 +24,7 @@ from backend.ingestion.ports import (
     DocumentParser,
     EmbeddingGenerator,
 )
-from backend.schemas.ingestion import DocumentFormat
+from backend.schemas.ingestion import DocumentFormat, EmbeddedDocument
 
 from conftest import (
     InMemoryChunkSink,
@@ -62,6 +63,9 @@ def test_ingest_with_injected_embedding_and_sink(pdf_bytes: bytes) -> None:
     )
     result = ingestor.ingest(request_for(pdf_bytes, DocumentFormat.PDF))
     assert result.indexed is True
+    assert result.embedding == embedder.identity
+    assert result.receipt is not None
+    assert result.receipt.document_id == result.document_id
     assert len(embedder.calls) == 1
     texts, role = embedder.calls[0]
     assert role == "document"
@@ -79,7 +83,7 @@ def test_require_indexing_without_ports_fails_explicitly(pdf_bytes: bytes) -> No
         DocumentIngestor().ingest(request_for(pdf_bytes, DocumentFormat.PDF), require_indexing=True)
     assert exc.value.code == ErrorCode.INDEXING_NOT_CONFIGURED
     with pytest.raises(ValueError):
-        DocumentIngestor(embedder=StubEmbeddingGenerator())
+        DocumentIngestor(sink=InMemoryChunkSink())
 
 
 def test_parser_embedding_and_sink_failures_are_sanitized(pdf_bytes: bytes) -> None:
@@ -115,6 +119,54 @@ def test_parser_embedding_and_sink_failures_are_sanitized(pdf_bytes: bytes) -> N
             embedder=StubEmbeddingGenerator(), sink=InMemoryChunkSink(fail=True)
         ).ingest(request_for(pdf_bytes, DocumentFormat.PDF))
     assert "private payload" not in str(exc.value)
+
+
+def test_ingest_with_embedder_only_does_not_generate_vectors(pdf_bytes: bytes) -> None:
+    embedder = StubEmbeddingGenerator()
+    ingestor = DocumentIngestor(embedder=embedder)
+    result = ingestor.ingest(request_for(pdf_bytes, DocumentFormat.PDF))
+    assert result.indexed is False
+    assert result.embedding is None
+    assert result.receipt is None
+    assert embedder.calls == []
+
+    with pytest.raises(IndexingNotConfiguredError):
+        ingestor.ingest(request_for(pdf_bytes, DocumentFormat.PDF), require_indexing=True)
+    assert embedder.calls == []
+
+
+def test_ingest_embedded_is_explicit_and_does_not_call_sink(pdf_bytes: bytes) -> None:
+    embedder = StubEmbeddingGenerator(dimension=4)
+    sink = InMemoryChunkSink()
+    ingestor = DocumentIngestor(
+        chunking_config=ChunkingConfig(target_chars=60, overlap_chars=10),
+        embedder=embedder,
+        sink=sink,
+    )
+    embedded = ingestor.ingest_embedded(request_for(pdf_bytes, DocumentFormat.PDF))
+    assert isinstance(embedded, EmbeddedDocument)
+    assert sink.records == {}
+    assert len(embedder.calls) == 1
+    assert embedded.embedding == embedder.identity
+    assert embedded.vectors.shape == (embedded.as_dict()["chunk_count"], 4)
+    assert not embedded.vectors.flags.writeable
+    assert [item.chunk_id for item in embedded.metadata] == [
+        chunk.chunk_id for chunk in embedded.chunks
+    ]
+
+    embedder_only = DocumentIngestor(embedder=StubEmbeddingGenerator())
+    assert isinstance(
+        embedder_only.ingest_embedded(request_for(pdf_bytes, DocumentFormat.PDF)),
+        EmbeddedDocument,
+    )
+
+
+def test_ingest_embedded_requires_embedder(pdf_bytes: bytes) -> None:
+    with pytest.raises(EmbeddingNotConfiguredError) as exc:
+        DocumentIngestor().ingest_embedded(request_for(pdf_bytes, DocumentFormat.PDF))
+    assert exc.value.code == ErrorCode.EMBEDDING_NOT_CONFIGURED
+    with pytest.raises(ValueError):
+        DocumentIngestor(sink=InMemoryChunkSink())
 
 
 def test_port_conformance_with_test_doubles() -> None:

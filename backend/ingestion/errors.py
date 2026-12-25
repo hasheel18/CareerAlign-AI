@@ -32,6 +32,7 @@ class ErrorCode(str, Enum):
     CHUNKING_FAILED = "chunking_failed"
     EMBEDDING_FAILED = "embedding_failed"
     INDEXING_FAILED = "indexing_failed"
+    EMBEDDING_NOT_CONFIGURED = "embedding_not_configured"
     INDEXING_NOT_CONFIGURED = "indexing_not_configured"
 
 
@@ -61,6 +62,7 @@ _SAFE_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.CHUNKING_FAILED: "Document chunking failed.",
     ErrorCode.EMBEDDING_FAILED: "Embedding generation failed or returned invalid vectors.",
     ErrorCode.INDEXING_FAILED: "The vector storage sink failed.",
+    ErrorCode.EMBEDDING_NOT_CONFIGURED: "Embedding generation requires an injected embedding generator.",
     ErrorCode.INDEXING_NOT_CONFIGURED: "Indexing requires an injected embedding generator and vector storage sink.",
 }
 
@@ -198,6 +200,17 @@ class IndexingFailedError(IngestionError):
 
     def __init__(self, *, document_id: str | None = None) -> None:
         super().__init__(ErrorCode.INDEXING_FAILED, IngestionStage.INDEXING, document_id=document_id)
+
+
+class EmbeddingNotConfiguredError(IngestionError):
+    """Explicit embedding requested without an injected generator."""
+
+    def __init__(self, *, document_id: str | None = None) -> None:
+        super().__init__(
+            ErrorCode.EMBEDDING_NOT_CONFIGURED,
+            IngestionStage.EMBEDDING,
+            document_id=document_id,
+        )
 
 
 class IndexingNotConfiguredError(IngestionError):

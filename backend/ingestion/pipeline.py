@@ -1,8 +1,10 @@
-"""Ingestion orchestration: validate, parse, chunk, optionally index.
+"""Ingestion orchestration: validate, parse, chunk, optionally embed/index.
 
 The pipeline has no filesystem writes and no persistence of uploaded bytes or
-extracted text. Embedding generation and vector storage are optional injected
-ports; no concrete model or database is selected here.
+extracted text. ``ingest()`` preserves optional indexing when both an embedder
+and a sink are injected; with only an embedder it does **not** generate vectors.
+``ingest_embedded()`` is the explicit API for producing an in-memory
+``EmbeddedDocument`` without selecting or calling a vector store.
 
 Indexing semantics: ``DocumentIngestor`` delegates storage entirely to the
 injected ``ChunkIndexSink``. It provides **no transactional indexing**, no
@@ -17,10 +19,13 @@ import uuid
 from collections.abc import Callable
 
 from backend.schemas.ingestion import (
+    Chunk,
     DocumentFormat,
     DocumentInput,
     DocumentRequest,
+    EmbeddedDocument,
     IngestionResult,
+    ParsedDocument,
 )
 
 from .chunking import chunk_document
@@ -28,6 +33,7 @@ from .config import ChunkingConfig, IngestionConfig
 from .errors import (
     ChunkingError,
     EmbeddingFailedError,
+    EmbeddingNotConfiguredError,
     IndexingFailedError,
     IndexingNotConfiguredError,
     IngestionError,
@@ -43,7 +49,7 @@ from .validation import (
 
 
 class DocumentIngestor:
-    """Coordinate document validation, parsing, chunking, and optional indexing."""
+    """Coordinate document validation, parsing, chunking, embedding, and indexing."""
 
     def __init__(
         self,
@@ -57,22 +63,14 @@ class DocumentIngestor:
         self._config = IngestionConfig() if config is None else config
         self._chunking_config = ChunkingConfig() if chunking_config is None else chunking_config
         self._parsers = build_parser if parsers is None else parsers
-        if (embedder is None) != (sink is None):
-            raise ValueError("embedder and sink must be provided together")
+        if sink is not None and embedder is None:
+            raise ValueError("sink requires an injected embedder")
         self._embedder = embedder
         self._sink = sink
 
-    def ingest(
-        self,
-        request: DocumentRequest,
-        *,
-        require_indexing: bool = False,
-    ) -> IngestionResult:
-        """Ingest one request and return a sanitized result summary.
-
-        ``document_id`` is always server-generated. Opaque ``candidate_id``
-        values are validated but never included in results, logs, or errors.
-        """
+    def _validate_parse_chunk(
+        self, request: DocumentRequest
+    ) -> tuple[str, ParsedDocument, tuple[Chunk, ...]]:
         document_id = f"doc-{uuid.uuid4().hex}"
         validate_document_request(request, self._config, document_id=document_id)
         validate_magic_bytes(request.content, request.format, document_id=document_id)
@@ -104,37 +102,87 @@ class DocumentIngestor:
         except Exception as exc:
             raise ChunkingError(document_id=document_id) from exc
 
-        indexed = False
+        return document_id, parsed, chunks
+
+    def _embed(
+        self,
+        document_id: str,
+        parsed: ParsedDocument,
+        chunks: tuple[Chunk, ...],
+    ) -> EmbeddedDocument:
+        embedder = self._embedder
+        if embedder is None:
+            raise EmbeddingNotConfiguredError(document_id=document_id)
+        try:
+            vectors = embedder.embed([chunk.text for chunk in chunks], role="document")
+            validate_embedding_vectors(
+                vectors, len(chunks), embedder.identity, document_id=document_id
+            )
+            metadata = [chunk.to_metadata(parsed.parser) for chunk in chunks]
+            return EmbeddedDocument(
+                document_id=document_id,
+                source_sha256=parsed.source_sha256,
+                parser=parsed.parser,
+                embedding=embedder.identity,
+                chunks=chunks,
+                vectors=vectors,
+                metadata=tuple(metadata),
+            )
+        except IngestionError:
+            raise
+        except Exception as exc:
+            raise EmbeddingFailedError(document_id=document_id) from exc
+
+    def ingest(
+        self,
+        request: DocumentRequest,
+        *,
+        require_indexing: bool = False,
+    ) -> IngestionResult:
+        """Ingest one request and return a sanitized summary.
+
+        ``document_id`` is always server-generated. Opaque ``candidate_id``
+        values are validated but never included in results, logs, or errors.
+        Vectors are generated only when both an embedder and a sink are injected.
+        """
+        document_id, parsed, chunks = self._validate_parse_chunk(request)
+
         if require_indexing and (self._embedder is None or self._sink is None):
             raise IndexingNotConfiguredError(document_id=document_id)
 
+        indexed = False
+        embedding = None
+        receipt = None
         if self._embedder is not None and self._sink is not None:
-            embedder = self._embedder
+            embedded = self._embed(document_id, parsed, chunks)
             sink = self._sink
             try:
-                vectors = embedder.embed([chunk.text for chunk in chunks], role="document")
-                validate_embedding_vectors(
-                    vectors, len(chunks), embedder.identity, document_id=document_id
-                )
-            except IngestionError:
-                raise
-            except Exception as exc:
-                raise EmbeddingFailedError(document_id=document_id) from exc
-
-            metadata = [chunk.to_metadata(parsed.parser) for chunk in chunks]
-            try:
-                sink.upsert(document_id, chunks, vectors, metadata)
+                receipt = sink.upsert(document_id, embedded.chunks, embedded.vectors, embedded.metadata)
             except IngestionError:
                 raise
             except Exception as exc:
                 raise IndexingFailedError(document_id=document_id) from exc
+            embedding = embedded.embedding
             indexed = True
 
         return IngestionResult(
             document_id=document_id,
-            source_sha256=document.source_sha256,
+            source_sha256=parsed.source_sha256,
             parser=parsed.parser,
             chunk_count=len(chunks),
             warnings=parsed.warnings,
             indexed=indexed,
+            embedding=embedding,
+            receipt=receipt,
         )
+
+    def ingest_embedded(self, request: DocumentRequest) -> EmbeddedDocument:
+        """Explicitly generate and return an in-memory ``EmbeddedDocument``.
+
+        No vector store is called or selected. Opaque ``candidate_id`` values
+        are never included in the returned record.
+        """
+        document_id, parsed, chunks = self._validate_parse_chunk(request)
+        if self._embedder is None:
+            raise EmbeddingNotConfiguredError(document_id=document_id)
+        return self._embed(document_id, parsed, chunks)

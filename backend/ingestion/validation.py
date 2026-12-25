@@ -16,7 +16,11 @@ from xml.etree import ElementTree
 
 import numpy as np
 
-from backend.schemas.ingestion import DocumentFormat, DocumentRequest
+from backend.schemas.ingestion import (
+    DocumentFormat,
+    DocumentRequest,
+    EmbeddingIdentity,
+)
 
 from .config import IngestionConfig
 from .errors import (
@@ -27,7 +31,6 @@ from .errors import (
     UnsafeArchiveError,
     UnsupportedFormatError,
 )
-from .ports import EmbeddingIdentity
 
 _REQUIRED_DOCX_ENTRIES = ("[Content_Types].xml", "_rels/.rels", "word/document.xml")
 

@@ -71,3 +71,18 @@ class ChunkingConfig:
             raise ValueError("overlap_chars must be an integer")
         if self.overlap_chars < 0 or self.overlap_chars >= self.target_chars:
             raise ValueError("overlap_chars must be >= 0 and < target_chars")
+
+
+@dataclass(frozen=True)
+class EmbeddingConfig:
+    """Bounded batching settings for provider-neutral embedding generation.
+
+    Defaults are provisional and independent of any specific embedding model.
+    """
+
+    batch_size: int = 32
+    max_batch_chars: int = 32_000
+
+    def __post_init__(self) -> None:
+        _require_positive_int(self.batch_size, "batch_size")
+        _require_positive_int(self.max_batch_chars, "max_batch_chars")
