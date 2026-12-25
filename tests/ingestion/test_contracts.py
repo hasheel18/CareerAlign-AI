@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 
+import numpy as np
 import pytest
 
 from backend.schemas.ingestion import (
@@ -14,6 +15,9 @@ from backend.schemas.ingestion import (
     DocumentFormat,
     DocumentInput,
     DocumentRequest,
+    EmbeddedDocument,
+    EmbeddingIdentity,
+    IndexingReceipt,
     IngestionResult,
     ParsedDocument,
     ParsingWarning,
@@ -202,5 +206,93 @@ def test_ingestion_result_is_immutable_and_sanitized() -> None:
         indexed=False,
     )
     assert result.as_dict()["chunk_count"] == 1
+    assert result.as_dict()["embedding"] is None
+    assert result.as_dict()["receipt"] is None
     with pytest.raises(Exception):
         result.chunk_count = 2  # type: ignore[misc]
+
+
+def test_ingestion_result_reports_embedding_and_receipt() -> None:
+    identity = EmbeddingIdentity("injected", "rev-1", 3)
+    chunk = Chunk(
+        document_id=DOC_ID,
+        source_type=SourceType.CV,
+        chunk_index=0,
+        text="Built REST APIs.",
+        source_blocks=(BLOCK_ID,),
+    )
+    receipt = IndexingReceipt(DOC_ID, (chunk.chunk_id,), identity)
+    result = IngestionResult(
+        document_id=DOC_ID,
+        source_sha256="a" * 64,
+        parser=ParserIdentity("test-parser", "1.0.0"),
+        chunk_count=1,
+        warnings=(),
+        indexed=True,
+        embedding=identity,
+        receipt=receipt,
+    )
+    assert result.as_dict()["embedding"] == identity.as_dict()
+    assert result.as_dict()["receipt"] == receipt.as_dict()
+
+
+def test_embedded_document_owns_defensive_read_only_vectors() -> None:
+    parser = ParserIdentity("test-parser", "1.0.0")
+    identity = EmbeddingIdentity("injected", "rev-1", 2)
+    chunk = Chunk(
+        document_id=DOC_ID,
+        source_type=SourceType.CV,
+        chunk_index=0,
+        text="Built REST APIs.",
+        source_blocks=(BLOCK_ID,),
+    )
+    metadata = chunk.to_metadata(parser)
+    source = np.array([[0.25, 0.75]], dtype=np.float32)
+    embedded = EmbeddedDocument(
+        document_id=DOC_ID,
+        source_sha256="a" * 64,
+        parser=parser,
+        embedding=identity,
+        chunks=(chunk,),
+        vectors=source,
+        metadata=(metadata,),
+    )
+    source[0, 0] = 99.0
+    assert embedded.vectors[0, 0] == 0.25
+    assert embedded.vectors.dtype == np.float64
+    assert not embedded.vectors.flags.writeable
+    assert embedded.dimensions == 2
+    summary = embedded.as_dict()
+    assert summary["chunk_count"] == 1
+    assert summary["embedding"] == identity.as_dict()
+    assert "vectors" not in summary
+    assert "Built REST APIs." not in str(summary)
+
+
+def test_embedded_document_rejects_misalignment() -> None:
+    parser = ParserIdentity("test-parser", "1.0.0")
+    identity = EmbeddingIdentity("injected", "rev-1", 2)
+    chunk = Chunk(
+        document_id=DOC_ID,
+        source_type=SourceType.CV,
+        chunk_index=0,
+        text="Built REST APIs.",
+        source_blocks=(BLOCK_ID,),
+    )
+    metadata = chunk.to_metadata(parser)
+    for vectors, metadata_tuple in (
+        (np.ones((2, 2)), (metadata,)),
+        (np.ones((1, 3)), (metadata,)),
+        (np.ones((1, 2)), ()),
+        (np.array([[np.nan, 1.0]]), (metadata,)),
+    ):
+        with pytest.raises(ValueError):
+            EmbeddedDocument(
+                document_id=DOC_ID,
+                source_sha256="a" * 64,
+                parser=parser,
+                embedding=identity,
+                chunks=(chunk,),
+                vectors=vectors,
+                metadata=metadata_tuple,
+            )

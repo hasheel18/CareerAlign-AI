@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+import numpy as np
+
 DOCUMENT_ID_PATTERN = re.compile(r"^doc-[0-9a-f]{32}$")
 BLOCK_ID_PATTERN = re.compile(r"^doc-[0-9a-f]{32}:b\d{4}$")
 CHUNK_ID_PATTERN = re.compile(r"^chk-[0-9a-f]{16}$")
@@ -481,6 +483,136 @@ class ChunkMetadata:
 
 
 @dataclass(frozen=True)
+class EmbeddingIdentity:
+    """Identity of an embedding configuration recorded with indexed chunks."""
+
+    model_id: str
+    revision: str
+    dimension: int
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.model_id, str) or not self.model_id.strip():
+            raise ValueError("model_id must be a non-empty string")
+        if not isinstance(self.revision, str) or not self.revision.strip():
+            raise ValueError("revision must be a non-empty string")
+        if isinstance(self.dimension, bool) or not isinstance(self.dimension, int) or self.dimension < 1:
+            raise ValueError("dimension must be a positive integer")
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a plain description of the embedding configuration."""
+        return {
+            "model_id": self.model_id,
+            "revision": self.revision,
+            "dimension": self.dimension,
+        }
+
+
+@dataclass(frozen=True)
+class IndexingReceipt:
+    """Result reported by a vector storage sink for one document.
+
+    A receipt confirms the sink's own reported operation only. It is not proof
+    of a transactional commit or of idempotent re-ingestion.
+    """
+
+    document_id: str
+    indexed_chunk_ids: tuple[str, ...]
+    embedding: EmbeddingIdentity
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.document_id, str) or not self.document_id.strip():
+            raise ValueError("document_id must be a non-empty string")
+        if isinstance(self.indexed_chunk_ids, (str, bytes)) or not isinstance(
+            self.indexed_chunk_ids, tuple
+        ):
+            raise ValueError("indexed_chunk_ids must be a tuple")
+        if not isinstance(self.embedding, EmbeddingIdentity):
+            raise ValueError("embedding must be an EmbeddingIdentity")
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a plain description of the sink receipt."""
+        return {
+            "document_id": self.document_id,
+            "indexed_chunk_ids": list(self.indexed_chunk_ids),
+            "embedding": self.embedding.as_dict(),
+        }
+
+
+@dataclass(frozen=True)
+class EmbeddedDocument:
+    """In-memory embedding handoff with defensive, read-only vectors.
+
+    Owns an independent float64 copy of the supplied array so later mutation of
+    the caller's array cannot alter the record. No persistence is performed.
+    """
+
+    document_id: str
+    source_sha256: str
+    parser: ParserIdentity
+    embedding: EmbeddingIdentity
+    chunks: tuple[Chunk, ...]
+    vectors: np.ndarray
+    metadata: tuple[ChunkMetadata, ...]
+
+    def __post_init__(self) -> None:
+        if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
+            raise ValueError("document_id must match doc-<32 lowercase hex chars>")
+        if not SHA256_PATTERN.fullmatch(self.source_sha256):
+            raise ValueError("source_sha256 must be 64 lowercase hex characters")
+        if not isinstance(self.parser, ParserIdentity):
+            raise ValueError("parser must be a ParserIdentity")
+        if not isinstance(self.embedding, EmbeddingIdentity):
+            raise ValueError("embedding must be an EmbeddingIdentity")
+        if isinstance(self.chunks, (str, bytes)) or not isinstance(self.chunks, tuple):
+            raise ValueError("chunks must be a tuple")
+        if not self.chunks:
+            raise ValueError("chunks must not be empty")
+        if isinstance(self.metadata, (str, bytes)) or not isinstance(self.metadata, tuple):
+            raise ValueError("metadata must be a tuple")
+        if len(self.metadata) != len(self.chunks):
+            raise ValueError("metadata must align with chunks")
+        for index, (chunk, metadata) in enumerate(zip(self.chunks, self.metadata)):
+            if not isinstance(chunk, Chunk) or not isinstance(metadata, ChunkMetadata):
+                raise ValueError("chunks and metadata must contain validated records")
+            if chunk.document_id != self.document_id or chunk.chunk_index != index:
+                raise ValueError("chunks must align with document_id and sequential index")
+            if (
+                metadata.document_id != self.document_id
+                or metadata.chunk_id != chunk.chunk_id
+                or metadata.chunk_index != index
+            ):
+                raise ValueError("metadata must align with its corresponding chunk")
+
+        if not isinstance(self.vectors, np.ndarray) or self.vectors.ndim != 2:
+            raise ValueError("vectors must be a 2-D array")
+        if self.vectors.shape[0] != len(self.chunks) or self.vectors.shape[1] != self.embedding.dimension:
+            raise ValueError("vectors must align with chunks and embedding dimension")
+        if np.iscomplexobj(self.vectors) or not np.issubdtype(self.vectors.dtype, np.number):
+            raise ValueError("vectors must contain real numeric values")
+        matrix = np.array(self.vectors, dtype=np.float64, copy=True, order="C")
+        if not np.all(np.isfinite(matrix)):
+            raise ValueError("vectors must contain finite values")
+        matrix.setflags(write=False)
+        object.__setattr__(self, "vectors", matrix)
+
+    @property
+    def dimensions(self) -> int:
+        """Return the embedding dimension."""
+        return int(self.vectors.shape[1])
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a sanitized summary excluding vectors and chunk text."""
+        return {
+            "document_id": self.document_id,
+            "source_sha256": self.source_sha256,
+            "parser": self.parser.as_dict(),
+            "embedding": self.embedding.as_dict(),
+            "chunk_count": len(self.chunks),
+            "dimensions": self.dimensions,
+        }
+
+
+@dataclass(frozen=True)
 class IngestionResult:
     """Summary of one completed ingestion run (no document text or bytes)."""
 
@@ -490,6 +622,8 @@ class IngestionResult:
     chunk_count: int
     warnings: tuple[ParsingWarning, ...]
     indexed: bool
+    embedding: EmbeddingIdentity | None = None
+    receipt: IndexingReceipt | None = None
 
     def __post_init__(self) -> None:
         if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
@@ -505,6 +639,10 @@ class IngestionResult:
             raise ValueError("warnings must be a tuple")
         if any(not isinstance(warning, ParsingWarning) for warning in self.warnings):
             raise ValueError("every warning must be a ParsingWarning")
+        if self.embedding is not None and not isinstance(self.embedding, EmbeddingIdentity):
+            raise ValueError("embedding must be an EmbeddingIdentity or None")
+        if self.receipt is not None and not isinstance(self.receipt, IndexingReceipt):
+            raise ValueError("receipt must be an IndexingReceipt or None")
 
     def as_dict(self) -> dict[str, Any]:
         """Return a sanitized summary suitable for logs or responses."""
@@ -515,4 +653,6 @@ class IngestionResult:
             "chunk_count": self.chunk_count,
             "warnings": [warning.as_dict() for warning in self.warnings],
             "indexed": self.indexed,
+            "embedding": None if self.embedding is None else self.embedding.as_dict(),
+            "receipt": None if self.receipt is None else self.receipt.as_dict(),
         }
