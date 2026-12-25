@@ -1,0 +1,206 @@
+"""Unit tests for production ingestion contracts."""
+
+from __future__ import annotations
+
+import hashlib
+
+import pytest
+
+from backend.schemas.ingestion import (
+    BlockType,
+    Chunk,
+    ChunkMetadata,
+    DocumentBlock,
+    DocumentFormat,
+    DocumentInput,
+    DocumentRequest,
+    IngestionResult,
+    ParsedDocument,
+    ParsingWarning,
+    ParsingWarningCode,
+    ParserIdentity,
+    SourceType,
+)
+
+from conftest import request_for
+
+DOC_ID = "doc-" + "a" * 32
+BLOCK_ID = f"{DOC_ID}:b0000"
+
+
+def test_request_rejects_server_owned_fields_and_invalid_values() -> None:
+    with pytest.raises(TypeError):
+        DocumentRequest(  # type: ignore[call-arg]
+            document_id=DOC_ID,
+            source_type=SourceType.CV,
+            filename="cv.pdf",
+            format=DocumentFormat.PDF,
+            content=b"%PDF-1.7\n",
+        )
+    with pytest.raises(ValueError):
+        DocumentRequest(SourceType.CV, "cv.pdf", "pdf", b"%PDF-1.7")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        DocumentRequest(SourceType.CV, "cv.pdf", DocumentFormat.PDF, b"")
+    with pytest.raises(ValueError):
+        DocumentRequest(SourceType.CV, "cv.pdf", DocumentFormat.PDF, "text")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        request_for(b"%PDF-1.7", DocumentFormat.PDF, candidate_id="bad\x00id")
+    with pytest.raises(ValueError):
+        request_for(b"%PDF-1.7", DocumentFormat.PDF, filename="bad\nname.pdf")
+
+
+def test_request_digest_and_sanitized_dict() -> None:
+    request = request_for(b"%PDF-1.7\n", DocumentFormat.PDF, candidate_id="opaque-123")
+    assert request.source_sha256 == hashlib.sha256(request.content).hexdigest()
+    description = request.as_dict()
+    assert description["source_sha256"] == request.source_sha256
+    assert "content" not in description
+    assert "candidate_id" not in description
+    assert "opaque-123" not in str(description)
+
+
+def test_document_input_computes_digest_and_rejects_spoofing() -> None:
+    content = b"%PDF-1.7\n"
+    document = DocumentInput(
+        document_id=DOC_ID,
+        source_type=SourceType.CV,
+        filename="cv.pdf",
+        format=DocumentFormat.PDF,
+        content=content,
+    )
+    assert document.source_sha256 == hashlib.sha256(content).hexdigest()
+    with pytest.raises(ValueError):
+        DocumentInput(
+            document_id=DOC_ID,
+            source_type=SourceType.CV,
+            filename="cv.pdf",
+            format=DocumentFormat.PDF,
+            content=content,
+            source_sha256="0" * 64,
+        )
+    with pytest.raises(ValueError):
+        DocumentInput(
+            document_id="not-a-doc-id",
+            source_type=SourceType.CV,
+            filename="cv.pdf",
+            format=DocumentFormat.PDF,
+            content=content,
+        )
+
+
+def test_parsed_document_and_block_invariants() -> None:
+    parser = ParserIdentity("test-parser", "1.0.0")
+    block = DocumentBlock(
+        block_id=BLOCK_ID,
+        index=0,
+        text="Built REST APIs in Python.",
+        block_type=BlockType.PARAGRAPH,
+        section="Experience",
+        page=1,
+    )
+    parsed = ParsedDocument(
+        document_id=DOC_ID,
+        source_type=SourceType.CV,
+        format=DocumentFormat.PDF,
+        source_sha256="a" * 64,
+        parser=parser,
+        blocks=(block,),
+        warnings=(ParsingWarning(ParsingWarningCode.EMPTY_PAGE, page=2),),
+    )
+    assert parsed.as_dict()["block_count"] == 1
+    assert parsed.warnings[0].message == "A page contained no extractable text."
+    with pytest.raises(ValueError):
+        DocumentBlock(block_id=BLOCK_ID, index=0, text="bad\ttext", block_type=BlockType.PARAGRAPH)
+    with pytest.raises(ValueError):
+        ParsedDocument(
+            document_id=DOC_ID,
+            source_type=SourceType.CV,
+            format=DocumentFormat.PDF,
+            source_sha256="a" * 64,
+            parser=parser,
+            blocks=(),
+        )
+    with pytest.raises(ValueError):
+        ParsedDocument(
+            document_id=DOC_ID,
+            source_type=SourceType.CV,
+            format=DocumentFormat.PDF,
+            source_sha256="a" * 64,
+            parser=parser,
+            blocks=(
+                DocumentBlock(BLOCK_ID, 1, "text", BlockType.PARAGRAPH),
+            ),
+        )
+
+
+def test_chunk_deterministic_identity_and_flat_metadata() -> None:
+    parser = ParserIdentity("test-parser", "1.0.0")
+    chunk = Chunk(
+        document_id=DOC_ID,
+        source_type=SourceType.CV,
+        chunk_index=0,
+        text="Built REST APIs in Python.",
+        source_blocks=(BLOCK_ID,),
+        section="Experience",
+        page_start=1,
+        page_end=2,
+    )
+    expected_id = "chk-" + hashlib.sha256(
+        f"{DOC_ID}|0|{chunk.text}".encode("utf-8")
+    ).hexdigest()[:16]
+    assert chunk.chunk_id == expected_id
+    assert chunk.content_sha256 == hashlib.sha256(chunk.text.encode("utf-8")).hexdigest()
+    metadata = chunk.to_metadata(parser).as_dict()
+    assert set(metadata) == {
+        "chunk_id",
+        "document_id",
+        "source_type",
+        "chunk_index",
+        "section",
+        "page_start",
+        "page_end",
+        "source_blocks",
+        "content_sha256",
+        "parser_name",
+        "parser_version",
+        "schema_version",
+    }
+    assert all(isinstance(value, (str, int)) for value in metadata.values())
+    assert metadata["source_blocks"] == BLOCK_ID
+    assert metadata["page_end"] == 2
+    with pytest.raises(ValueError):
+        Chunk(
+            document_id=DOC_ID,
+            source_type=SourceType.CV,
+            chunk_index=0,
+            text="hello",
+            source_blocks=(),
+        )
+    with pytest.raises(ValueError):
+        ChunkMetadata(  # type: ignore[call-arg]
+            chunk_id=chunk.chunk_id,
+            document_id=DOC_ID,
+            source_type="cv",
+            chunk_index=0,
+            section="",
+            page_start=2,
+            page_end=1,
+            source_blocks=BLOCK_ID,
+            content_sha256=chunk.content_sha256,
+            parser_name="test-parser",
+            parser_version="1.0.0",
+        )
+
+
+def test_ingestion_result_is_immutable_and_sanitized() -> None:
+    result = IngestionResult(
+        document_id=DOC_ID,
+        source_sha256="a" * 64,
+        parser=ParserIdentity("test-parser", "1.0.0"),
+        chunk_count=1,
+        warnings=(),
+        indexed=False,
+    )
+    assert result.as_dict()["chunk_count"] == 1
+    with pytest.raises(Exception):
+        result.chunk_count = 2  # type: ignore[misc]

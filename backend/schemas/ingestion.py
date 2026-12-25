@@ -1,0 +1,518 @@
+"""Production ingestion contracts for CareerAlign AI.
+
+These contracts are deliberately independent of the benchmark schemas under
+``experiments/`` and of any concrete parser, embedding model, or vector store.
+Records are immutable and validate their own invariants so malformed data fails
+at construction time rather than inside downstream retrieval or agent logic.
+
+Extracted document text is untrusted data. Contracts carry it as plain strings
+only; no contract executes, interprets, or scores document content.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any
+
+DOCUMENT_ID_PATTERN = re.compile(r"^doc-[0-9a-f]{32}$")
+BLOCK_ID_PATTERN = re.compile(r"^doc-[0-9a-f]{32}:b\d{4}$")
+CHUNK_ID_PATTERN = re.compile(r"^chk-[0-9a-f]{16}$")
+SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+SCHEMA_VERSION = 1
+
+MAX_SECTION_CHARS = 200
+MAX_TEXT_CHARS = 2_000_000
+
+
+class SourceType(str, Enum):
+    """Origin classification of an ingested document.
+
+    Employer and job-description sources will be added when those pipelines are
+    implemented. They must never be labeled ``CV`` because employer information
+    is not evidence of candidate experience.
+    """
+
+    CV = "cv"
+
+
+class DocumentFormat(str, Enum):
+    """Supported container formats for ingestion."""
+
+    PDF = "pdf"
+    DOCX = "docx"
+
+
+class BlockType(str, Enum):
+    """Coarse structural role of one extracted block."""
+
+    HEADING = "heading"
+    PARAGRAPH = "paragraph"
+    LIST_ITEM = "list_item"
+    TABLE_ROW = "table_row"
+
+
+class ParsingWarningCode(str, Enum):
+    """Extraction-quality warnings with fixed, safe messages."""
+
+    EMPTY_PAGE = "empty_page"
+
+    @property
+    def message(self) -> str:
+        """Return the fixed safe description for this warning code."""
+        return _WARNING_MESSAGES[self]
+
+
+_WARNING_MESSAGES: dict[ParsingWarningCode, str] = {
+    ParsingWarningCode.EMPTY_PAGE: "A page contained no extractable text.",
+}
+
+
+def _require_str(value: Any, label: str, max_length: int | None = None) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} must be a non-empty string")
+    if max_length is not None and len(value) > max_length:
+        raise ValueError(f"{label} exceeds {max_length} characters")
+    return value
+
+
+def _require_no_control_chars(value: str, label: str) -> str:
+    if any(ord(char) < 32 or ord(char) == 127 for char in value):
+        raise ValueError(f"{label} must not contain control characters")
+    return value
+
+
+def _require_int(value: Any, label: str, minimum: int = 0) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ValueError(f"{label} must be an integer >= {minimum}")
+    return value
+
+
+def _require_text(value: Any, label: str) -> str:
+    text = _require_str(value, label, MAX_TEXT_CHARS)
+    _require_no_control_chars(text, label)
+    if text != text.strip() or "  " in text or "\t" in text:
+        raise ValueError(f"{label} must be normalized whitespace")
+    return text
+
+
+def _require_optional_text(value: Any, label: str, max_length: int) -> str | None:
+    if value is None:
+        return None
+    text = _require_str(value, label, max_length)
+    _require_no_control_chars(text, label)
+    if text != text.strip():
+        raise ValueError(f"{label} must be stripped")
+    return text
+
+
+@dataclass(frozen=True)
+class DocumentRequest:
+    """Caller-supplied upload request. Document identity is server-assigned."""
+
+    source_type: SourceType
+    filename: str
+    format: DocumentFormat
+    content: bytes
+    candidate_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.source_type, SourceType):
+            raise ValueError("source_type must be a SourceType")
+        if not isinstance(self.format, DocumentFormat):
+            raise ValueError("format must be a DocumentFormat")
+        if isinstance(self.content, (str, bytearray, memoryview)) or not isinstance(
+            self.content, bytes
+        ):
+            raise ValueError("content must be immutable bytes")
+        if not self.content:
+            raise ValueError("content must not be empty")
+        _require_str(self.filename, "filename")
+        _require_no_control_chars(self.filename, "filename")
+        if self.candidate_id is not None:
+            _require_str(self.candidate_id, "candidate_id", 128)
+            _require_no_control_chars(self.candidate_id, "candidate_id")
+
+    @property
+    def source_sha256(self) -> str:
+        """Return the SHA-256 digest of the raw uploaded bytes."""
+        return hashlib.sha256(self.content).hexdigest()
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a sanitized description excluding content and candidate ID."""
+        return {
+            "source_type": self.source_type.value,
+            "filename": self.filename,
+            "format": self.format.value,
+            "byte_length": len(self.content),
+            "source_sha256": self.source_sha256,
+        }
+
+
+@dataclass(frozen=True)
+class DocumentInput:
+    """Validated, server-owned input passed to parsers.
+
+    ``document_id`` is generated by ``DocumentIngestor`` and ``source_sha256``
+    is always computed from ``content`` so callers cannot assert an identity or
+    digest that does not match the bytes being parsed.
+    """
+
+    document_id: str
+    source_type: SourceType
+    filename: str
+    format: DocumentFormat
+    content: bytes
+    source_sha256: str = field(default="")
+
+    def __post_init__(self) -> None:
+        if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
+            raise ValueError("document_id must match doc-<32 lowercase hex chars>")
+        # Reuse DocumentRequest validation on the caller-owned fields.
+        DocumentRequest(
+            source_type=self.source_type,
+            filename=self.filename,
+            format=self.format,
+            content=self.content,
+        )
+        actual = hashlib.sha256(self.content).hexdigest()
+        if self.source_sha256 and (not SHA256_PATTERN.fullmatch(self.source_sha256) or self.source_sha256 != actual):
+            raise ValueError("source_sha256 does not match content")
+        object.__setattr__(self, "source_sha256", actual)
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a sanitized description excluding raw content."""
+        return {
+            "document_id": self.document_id,
+            "source_type": self.source_type.value,
+            "filename": self.filename,
+            "format": self.format.value,
+            "byte_length": len(self.content),
+            "source_sha256": self.source_sha256,
+        }
+
+
+@dataclass(frozen=True)
+class ParserIdentity:
+    """Identity of the parser that produced a ``ParsedDocument``."""
+
+    name: str
+    library_version: str
+    contract_version: int = SCHEMA_VERSION
+
+    def __post_init__(self) -> None:
+        _require_str(self.name, "name", 100)
+        _require_str(self.library_version, "library_version", 100)
+        _require_int(self.contract_version, "contract_version", 1)
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a plain description of the parser identity."""
+        return {
+            "name": self.name,
+            "library_version": self.library_version,
+            "contract_version": self.contract_version,
+        }
+
+
+@dataclass(frozen=True)
+class ParsingWarning:
+    """Safe, extraction-quality warning with no document-derived text."""
+
+    code: ParsingWarningCode
+    page: int | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.code, ParsingWarningCode):
+            raise ValueError("code must be a ParsingWarningCode")
+        if self.page is not None:
+            _require_int(self.page, "page", 1)
+
+    @property
+    def message(self) -> str:
+        """Return the fixed safe description for this warning."""
+        return self.code.message
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable warning record."""
+        return {"code": self.code.value, "message": self.message, "page": self.page}
+
+
+@dataclass(frozen=True)
+class DocumentBlock:
+    """One ordered, normalized text block extracted from a document."""
+
+    block_id: str
+    index: int
+    text: str
+    block_type: BlockType
+    section: str | None = None
+    page: int | None = None
+
+    def __post_init__(self) -> None:
+        if not BLOCK_ID_PATTERN.fullmatch(self.block_id):
+            raise ValueError("block_id must match doc-<32 hex>:b<4 digits>")
+        _require_int(self.index, "index")
+        _require_text(self.text, "text")
+        if not isinstance(self.block_type, BlockType):
+            raise ValueError("block_type must be a BlockType")
+        _require_optional_text(self.section, "section", MAX_SECTION_CHARS)
+        if self.page is not None:
+            _require_int(self.page, "page", 1)
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a plain description of the block."""
+        return {
+            "block_id": self.block_id,
+            "index": self.index,
+            "text": self.text,
+            "block_type": self.block_type.value,
+            "section": self.section,
+            "page": self.page,
+        }
+
+
+@dataclass(frozen=True)
+class ParsedDocument:
+    """Validated parser output: ordered blocks plus extraction warnings."""
+
+    document_id: str
+    source_type: SourceType
+    format: DocumentFormat
+    source_sha256: str
+    parser: ParserIdentity
+    blocks: tuple[DocumentBlock, ...]
+    warnings: tuple[ParsingWarning, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
+            raise ValueError("document_id must match doc-<32 lowercase hex chars>")
+        if not isinstance(self.source_type, SourceType):
+            raise ValueError("source_type must be a SourceType")
+        if not isinstance(self.format, DocumentFormat):
+            raise ValueError("format must be a DocumentFormat")
+        if not SHA256_PATTERN.fullmatch(self.source_sha256):
+            raise ValueError("source_sha256 must be 64 lowercase hex characters")
+        if not isinstance(self.parser, ParserIdentity):
+            raise ValueError("parser must be a ParserIdentity")
+        if isinstance(self.blocks, (str, bytes)) or not isinstance(self.blocks, tuple):
+            raise ValueError("blocks must be a tuple")
+        if not self.blocks:
+            raise ValueError("blocks must not be empty")
+        seen: set[str] = set()
+        for expected_index, block in enumerate(self.blocks):
+            if not isinstance(block, DocumentBlock):
+                raise ValueError("every block must be a DocumentBlock")
+            if block.block_id != f"{self.document_id}:b{expected_index:04d}":
+                raise ValueError("block IDs must match document_id and sequential index")
+            if block.index != expected_index:
+                raise ValueError("block indexes must be sequential from 0")
+            if block.block_id in seen:
+                raise ValueError("duplicate block_id")
+            seen.add(block.block_id)
+        if isinstance(self.warnings, (str, bytes)) or not isinstance(self.warnings, tuple):
+            raise ValueError("warnings must be a tuple")
+        if any(not isinstance(warning, ParsingWarning) for warning in self.warnings):
+            raise ValueError("every warning must be a ParsingWarning")
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a plain description of the parsed document."""
+        return {
+            "document_id": self.document_id,
+            "source_type": self.source_type.value,
+            "format": self.format.value,
+            "source_sha256": self.source_sha256,
+            "parser": self.parser.as_dict(),
+            "block_count": len(self.blocks),
+            "warnings": [warning.as_dict() for warning in self.warnings],
+        }
+
+
+def _content_digest(document_id: str, chunk_index: int, text: str) -> str:
+    payload = f"{document_id}|{chunk_index}|{text}".encode("utf-8")
+    return "chk-" + hashlib.sha256(payload).hexdigest()[:16]
+
+
+@dataclass(frozen=True)
+class Chunk:
+    """One embedding unit with deterministic ID and block-level provenance."""
+
+    document_id: str
+    source_type: SourceType
+    chunk_index: int
+    text: str
+    source_blocks: tuple[str, ...]
+    section: str | None = None
+    page_start: int | None = None
+    page_end: int | None = None
+    chunk_id: str = field(default="")
+    content_sha256: str = field(default="")
+
+    def __post_init__(self) -> None:
+        if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
+            raise ValueError("document_id must match doc-<32 lowercase hex chars>")
+        if not isinstance(self.source_type, SourceType):
+            raise ValueError("source_type must be a SourceType")
+        _require_int(self.chunk_index, "chunk_index")
+        _require_text(self.text, "text")
+        if isinstance(self.source_blocks, (str, bytes)) or not isinstance(
+            self.source_blocks, tuple
+        ):
+            raise ValueError("source_blocks must be a tuple")
+        if not self.source_blocks or len(set(self.source_blocks)) != len(self.source_blocks):
+            raise ValueError("source_blocks must be a non-empty tuple of unique block IDs")
+        if any(
+            not BLOCK_ID_PATTERN.fullmatch(block_id)
+            or not block_id.startswith(f"{self.document_id}:b")
+            for block_id in self.source_blocks
+        ):
+            raise ValueError("source_blocks contain an invalid block ID")
+        _require_optional_text(self.section, "section", MAX_SECTION_CHARS)
+        if (self.page_start is None) != (self.page_end is None):
+            raise ValueError("page_start and page_end must both be set or both be None")
+        if self.page_start is not None:
+            _require_int(self.page_start, "page_start", 1)
+            _require_int(self.page_end, "page_end", self.page_start)  # type: ignore[arg-type]
+
+        expected_id = _content_digest(self.document_id, self.chunk_index, self.text)
+        if self.chunk_id and self.chunk_id != expected_id:
+            raise ValueError("chunk_id does not match document_id, chunk_index, and text")
+        if self.content_sha256 and self.content_sha256 != hashlib.sha256(
+            self.text.encode("utf-8")
+        ).hexdigest():
+            raise ValueError("content_sha256 does not match text")
+        object.__setattr__(self, "chunk_id", expected_id)
+        object.__setattr__(
+            self, "content_sha256", hashlib.sha256(self.text.encode("utf-8")).hexdigest()
+        )
+
+    def to_metadata(self, parser: ParserIdentity) -> ChunkMetadata:
+        """Return flat, backend-portable metadata for this chunk."""
+        return ChunkMetadata(
+            chunk_id=self.chunk_id,
+            document_id=self.document_id,
+            source_type=self.source_type.value,
+            chunk_index=self.chunk_index,
+            section=self.section or "",
+            page_start=self.page_start or 0,
+            page_end=self.page_end or 0,
+            source_blocks=",".join(self.source_blocks),
+            content_sha256=self.content_sha256,
+            parser_name=parser.name,
+            parser_version=parser.library_version,
+            schema_version=SCHEMA_VERSION,
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a plain description of the chunk."""
+        return {
+            "chunk_id": self.chunk_id,
+            "document_id": self.document_id,
+            "source_type": self.source_type.value,
+            "chunk_index": self.chunk_index,
+            "text": self.text,
+            "source_blocks": list(self.source_blocks),
+            "section": self.section,
+            "page_start": self.page_start,
+            "page_end": self.page_end,
+            "content_sha256": self.content_sha256,
+        }
+
+
+@dataclass(frozen=True)
+class ChunkMetadata:
+    """Flat scalar metadata record carried alongside a chunk vector.
+
+    ``page_start`` and ``page_end`` use ``0`` to mean unknown; ``section`` uses
+    ``""`` to mean unknown. ``source_blocks`` is a comma-separated string of
+    ``DocumentBlock.block_id`` values for cross-backend payload portability.
+    """
+
+    chunk_id: str
+    document_id: str
+    source_type: str
+    chunk_index: int
+    section: str
+    page_start: int
+    page_end: int
+    source_blocks: str
+    content_sha256: str
+    parser_name: str
+    parser_version: str
+    schema_version: int = SCHEMA_VERSION
+
+    def __post_init__(self) -> None:
+        if not CHUNK_ID_PATTERN.fullmatch(self.chunk_id):
+            raise ValueError("chunk_id must match chk-<16 lowercase hex chars>")
+        if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
+            raise ValueError("document_id must match doc-<32 lowercase hex chars>")
+        if self.source_type not in {item.value for item in SourceType}:
+            raise ValueError("source_type is invalid")
+        _require_int(self.chunk_index, "chunk_index")
+        _require_int(self.page_start, "page_start")
+        _require_int(self.page_end, "page_end", self.page_start)
+        if not isinstance(self.section, str) or len(self.section) > MAX_SECTION_CHARS:
+            raise ValueError("section must be a string within the section length limit")
+        _require_no_control_chars(self.section, "section")
+        _require_str(self.source_blocks, "source_blocks")
+        if not SHA256_PATTERN.fullmatch(self.content_sha256):
+            raise ValueError("content_sha256 must be 64 lowercase hex characters")
+        _require_str(self.parser_name, "parser_name", 100)
+        _require_str(self.parser_version, "parser_version", 100)
+        _require_int(self.schema_version, "schema_version", 1)
+
+    def as_dict(self) -> dict[str, str | int]:
+        """Return a flat mapping of scalar values suitable for vector payloads."""
+        return {
+            "chunk_id": self.chunk_id,
+            "document_id": self.document_id,
+            "source_type": self.source_type,
+            "chunk_index": self.chunk_index,
+            "section": self.section,
+            "page_start": self.page_start,
+            "page_end": self.page_end,
+            "source_blocks": self.source_blocks,
+            "content_sha256": self.content_sha256,
+            "parser_name": self.parser_name,
+            "parser_version": self.parser_version,
+            "schema_version": self.schema_version,
+        }
+
+
+@dataclass(frozen=True)
+class IngestionResult:
+    """Summary of one completed ingestion run (no document text or bytes)."""
+
+    document_id: str
+    source_sha256: str
+    parser: ParserIdentity
+    chunk_count: int
+    warnings: tuple[ParsingWarning, ...]
+    indexed: bool
+
+    def __post_init__(self) -> None:
+        if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
+            raise ValueError("document_id must match doc-<32 lowercase hex chars>")
+        if not SHA256_PATTERN.fullmatch(self.source_sha256):
+            raise ValueError("source_sha256 must be 64 lowercase hex characters")
+        if not isinstance(self.parser, ParserIdentity):
+            raise ValueError("parser must be a ParserIdentity")
+        _require_int(self.chunk_count, "chunk_count", 1)
+        if not isinstance(self.indexed, bool):
+            raise ValueError("indexed must be a bool")
+        if isinstance(self.warnings, (str, bytes)) or not isinstance(self.warnings, tuple):
+            raise ValueError("warnings must be a tuple")
+        if any(not isinstance(warning, ParsingWarning) for warning in self.warnings):
+            raise ValueError("every warning must be a ParsingWarning")
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a sanitized summary suitable for logs or responses."""
+        return {
+            "document_id": self.document_id,
+            "source_sha256": self.source_sha256,
+            "parser": self.parser.as_dict(),
+            "chunk_count": self.chunk_count,
+            "warnings": [warning.as_dict() for warning in self.warnings],
+            "indexed": self.indexed,
+        }
