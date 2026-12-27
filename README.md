@@ -2,9 +2,9 @@
 
 > Agentic RAG for evidence-grounded CV adaptation.
 
-**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is completed; Phase 3 — Retrieval Evaluation is completed; Phase 4 — Vector Database Evaluation has an implemented harness with executed correctness and performance benchmarks (raw artifacts ignored, not committed) but no backend selection; Phases 5–15 are pending. No production LLM, embedding model, or vector database has been selected.
+**Status:** Under active development. Phase 1 is completed; Phase 2 — LLM Evaluation is completed; Phase 3 — Retrieval Evaluation is completed; Phase 4 — Vector Database Evaluation has an implemented harness with executed correctness and performance benchmarks (raw artifacts ignored, not committed) but no backend selection; Phase 5 — LangGraph fundamentals is completed; Phase 6 — Data Processing and Ingestion has a production ingestion foundation on the Phase 6 integration branch; Phases 7–15 are pending. No production LLM, embedding model, or vector database has been selected.
 
-Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below remain target design, except for the Phase 2 evaluation subsystem, the Phase 3 retrieval evaluation harness, and the Phase 4 vector database evaluation harness. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the synthetic dataset, provider-neutral harness, execution storage, automated runner, metrics layer, and first live evaluation are complete. The Phase 3A retrieval evaluation dataset and Phase 3B comparative retrieval evaluation are complete and documented. The Phase 4 vector database evaluation contracts, backend adapters, runner, and measurement layer are implemented and covered by offline tests; correctness and performance benchmarks have been run, raw result artifacts remain ignored and uncommitted, and no backend has been selected. Application code outside the evaluation subsystems has not been implemented yet.
+Phase 1 project initialization is complete, including the repository scaffolding and configuration. The AI capabilities described below remain target design, except for the Phase 2 evaluation subsystem, the Phase 3 retrieval evaluation harness, the Phase 4 vector database evaluation harness, and the Phase 6 production ingestion foundation. The Phase 2 API access and dependency configuration milestone is completed and reviewed; the synthetic dataset, provider-neutral harness, execution storage, automated runner, metrics layer, and first live evaluation are complete. The Phase 3A retrieval evaluation dataset and Phase 3B comparative retrieval evaluation are complete and documented. The Phase 4 vector database evaluation contracts, backend adapters, runner, and measurement layer are implemented and covered by offline tests; correctness and performance benchmarks have been run, raw result artifacts remain ignored and uncommitted, and no backend has been selected. Application code outside the evaluation subsystems is limited to the Phase 6 ingestion foundation.
 
 ## Project overview
 
@@ -87,7 +87,7 @@ Successful verification permits CV export. Unresolved unsupported claims require
 - Frontend: **React**, **Vite**, **Tailwind CSS**
 - Evaluation: **Ragas**, **Pytest**
 
-These choices are selected as the project's working stack. Project dependencies are managed using `uv` through `pyproject.toml` and `uv.lock`. Application code outside the evaluation subsystems has not been implemented yet.
+These choices are selected as the project's working stack. Project dependencies are managed using `uv` through `pyproject.toml` and `uv.lock`. Application code outside the evaluation subsystems is limited to the Phase 6 ingestion foundation.
 
 ### Under evaluation
 
@@ -162,7 +162,7 @@ The following practices will guide implementation as code is introduced in later
 - Architecture Decision Records for significant technology and architecture decisions when authorized.
 - Supervised AI-assisted development with plans, explanations, and developer approval before implementation.
 
-Pytest is installed; the offline suite under `tests/` covers Phase 2 dataset, harness, storage, runner, metrics, and configuration behavior; the Phase 3A and Phase 3B test suites cover the retrieval evaluation dataset, formatting, retrieval, metrics, measurement, results, and runner; and the Phase 4 test suites under `tests/vector_db_evaluation/` cover frozen vectors, filtering, the NumPy baseline, metric integration, measurement, result schemas and aggregation, the runner, and all three backend adapters. Ruff, mypy, ESLint, Prettier, and GitHub Actions remain planned and have not been installed or configured for the project yet.
+Pytest is installed; the offline suite under `tests/` covers Phase 2 dataset, harness, storage, runner, metrics, and configuration behavior; the Phase 3A and Phase 3B test suites cover the retrieval evaluation dataset, formatting, retrieval, metrics, measurement, results, and runner; the Phase 4 test suites under `tests/vector_db_evaluation/` cover frozen vectors, filtering, the NumPy baseline, metric integration, measurement, result schemas and aggregation, the runner, and all three backend adapters; and the Phase 6 suite under `tests/ingestion/` covers contracts, validation, PDF/DOCX parsers, deterministic chunking, provider-neutral embedding integration, and orchestration. Ruff, mypy, ESLint, Prettier, and GitHub Actions remain planned and have not been installed or configured for the project yet.
 
 ## Collaborative development workflow
 
@@ -193,8 +193,23 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 ├── backend/
 │   ├── agents/.gitkeep
 │   ├── api/.gitkeep
+│   ├── ingestion/
+│   │   ├── __init__.py
+│   │   ├── chunking.py
+│   │   ├── config.py
+│   │   ├── embeddings.py
+│   │   ├── errors.py
+│   │   ├── parsers/
+│   │   │   ├── __init__.py
+│   │   │   ├── docx.py
+│   │   │   └── pdf.py
+│   │   ├── pipeline.py
+│   │   ├── ports.py
+│   │   └── validation.py
 │   ├── rag/.gitkeep
-│   ├── schemas/.gitkeep
+│   ├── schemas/
+│   │   ├── __init__.py
+│   │   └── ingestion.py
 │   ├── services/.gitkeep
 │   ├── tools/.gitkeep
 │   └── workflows/.gitkeep
@@ -300,6 +315,14 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
     │   ├── test_results.py
     │   ├── test_retrieval.py
     │   └── test_runner.py
+    ├── ingestion/
+    │   ├── conftest.py
+    │   ├── test_chunking.py
+    │   ├── test_contracts.py
+    │   ├── test_embeddings.py
+    │   ├── test_parsers.py
+    │   ├── test_pipeline.py
+    │   └── test_validation.py
     ├── test_embedding_evaluation_dataset.py
     ├── test_llm_evaluation_dataset.py
     ├── llm_evaluation/
@@ -344,7 +367,7 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 
 ## Development roadmap
 
-Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first live evaluation are complete, with no production model selected; Phase 3A (Retrieval Evaluation Dataset) and Phase 3B (Comparative Retrieval Evaluation Using Local Embedding Models) are completed and documented; Phase 4 — Vector Database Evaluation has an implemented harness with executed correctness and performance benchmarks (raw artifacts ignored, not committed) but no backend selection. Phase 5 — LangGraph fundamentals is completed through practical exercises and automated tests covering graph construction, state management, conditional routing, parallel execution, retries, checkpointing, human-in-the-loop workflows, and streaming. Phases 6–15 remain pending.
+Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first live evaluation are complete, with no production model selected; Phase 3A (Retrieval Evaluation Dataset) and Phase 3B (Comparative Retrieval Evaluation Using Local Embedding Models) are completed and documented; Phase 4 — Vector Database Evaluation has an implemented harness with executed correctness and performance benchmarks (raw artifacts ignored, not committed) but no backend selection. Phase 5 — LangGraph fundamentals is completed through practical exercises and automated tests covering graph construction, state management, conditional routing, parallel execution, retries, checkpointing, human-in-the-loop workflows, and streaming. Phase 6 — Data Processing and Ingestion has an implemented production ingestion foundation (PDF/DOCX parsing, validation, deterministic chunking, provider-neutral embedding integration, and replaceable storage ports) with no production embedding model or vector database selected. Phases 7–15 remain pending.
 
 | Phase | Name | Status |
 |---:|---|---|
@@ -353,7 +376,7 @@ Phase 1 is completed. Phase 2 — LLM Evaluation implementation and the first li
 | 3 | Retrieval evaluation | Completed |
 | 4 | Vector database evaluation | Completed: correctness and performance benchmarks executed; raw artifacts ignored, no backend selected |
 | 5 | LangGraph fundamentals | Completed: practical exercises and automated tests covering core graph concepts, checkpointing, human-in-the-loop workflows, and LLM streaming |
-| 6 | Data processing and ingestion | Pending |
+| 6 | Data processing and ingestion | Implemented: production ingestion foundation on integration branch; no embedding model or vector database selected |
 | 7 | RAG pipeline implementation | Pending |
 | 8 | Agent tool development | Pending |
 | 9 | Individual agent development | Pending |
@@ -599,8 +622,16 @@ Overall, 503 of 520 scorable completions passed (0.9673) and 17 failed. Per-cate
   configuration, and limitations are in
   [`experiments/vector_db_evaluation/README.md`](experiments/vector_db_evaluation/README.md).
 
+### Completed milestone: Phase 6 ingestion foundation
+
+- `backend/schemas/ingestion.py` defines immutable production contracts independent of `experiments/`: `DocumentRequest`, `DocumentInput`, `DocumentBlock`, `ParsedDocument`, `Chunk`, `ChunkMetadata`, `EmbeddedDocument`, `EmbeddingIdentity`, `IndexingReceipt`, `IngestionResult`, and their enums.
+- `backend/ingestion/` provides lazy PDF (`pypdf==7.4.2`) and DOCX (`python-docx==1.2.0`) parsers, input and OOXML archive-safety validation, sanitized errors, deterministic section-aware chunking, and `DocumentIngestor`.
+- Embedding generation is provider-neutral through `EmbeddingGenerator` and `build_embedding_generator(identity, encoder, ...)`, with batching, role formatting, and vector validation. `ingest_embedded()` explicitly returns an in-memory `EmbeddedDocument` owning a defensive, read-only copy of its vectors; `ingest()` preserves optional indexing when both an embedder and a sink are injected.
+- No uploaded bytes or extracted text are persisted; document IDs are server-generated and candidate IDs are opaque. Offline synthetic tests live in `tests/ingestion/`.
+
 ### Not yet implemented / out of scope
 
+- Production embedding model selection/loader and concrete vector database adapters (deferred to Phase 7).
 - Research Agent, retrieval pipeline, Adaptation Agent, Verification Agent, and LangGraph orchestration functionality.
 - Ragas-based LLM-only, traditional RAG, and Agentic RAG comparison.
 - Weighted benchmark reports and production model selection; the metrics layer reports categories separately and does not rank models.
@@ -611,4 +642,4 @@ Overall, 503 of 520 scorable completions passed (0.9673) and 17 failed. Per-cate
 - FastAPI backend and React frontend.
 - Deployment.
 
-CareerAlign AI remains under active development. Phase 1 is completed; Phase 2 implementation and the first live evaluation are complete; Phase 3 — Retrieval Evaluation is completed; Phase 4 — Vector Database Evaluation has an implemented harness with executed correctness and performance benchmarks and no backend selection; no AI application functionality should be assumed available yet, and no production LLM, embedding model, or vector database has been selected.
+CareerAlign AI remains under active development. Phase 1 is completed; Phase 2 implementation and the first live evaluation are complete; Phase 3 — Retrieval Evaluation is completed; Phase 4 — Vector Database Evaluation has an implemented harness with executed correctness and performance benchmarks and no backend selection; Phase 6 has an implemented production ingestion foundation with provider-neutral embedding integration; no retrieval, RAG, or agent functionality is available yet, and no production LLM, embedding model, or vector database has been selected.
