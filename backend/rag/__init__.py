@@ -17,9 +17,11 @@ from .errors import (
     RetrievalStage,
 )
 from .ports import ChunkResolver, ChunkVectorStore, EmbeddingProfileProvider
+from .retriever import ChunkRetriever
 
 __all__ = [
     "ChunkResolver",
+    "ChunkRetriever",
     "ChunkVectorStore",
     "EmbeddingProfileProvider",
     "RetrievalError",
