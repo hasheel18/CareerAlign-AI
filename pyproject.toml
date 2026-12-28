@@ -5,6 +5,7 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "chromadb==1.5.9",
     "faiss-cpu==1.16.1",
+    "fastapi==0.169.0",
     "langchain==1.5.2",
     "langchain-core==1.8.5",
     "langchain-google-genai==4.5.4",
@@ -17,6 +18,8 @@ dependencies = [
     "pytest==9.2.0",
     "python-docx==1.2.0",
     "python-dotenv==1.2.4",
+    "python-multipart==0.0.37",
     "qdrant-client==1.20.1",
     "sentence-transformers==6.3.0",
+    "uvicorn==0.56.0",
 ]
