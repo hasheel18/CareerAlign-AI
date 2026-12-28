@@ -25,6 +25,7 @@ from backend.schemas.ingestion import (
     SourceType,
 )
 from backend.schemas.retrieval import (
+    CANDIDATE_SCOPE_PATTERN,
     MAX_TOP_K,
     CorpusNamespace,
     CorpusScope,
@@ -62,9 +63,13 @@ class _StoredRecord:
 
 
 def _require_scope(scope: Any) -> tuple[CorpusScope, str]:
-    if not isinstance(scope, CorpusNamespace) or not scope.is_implemented:
+    if (
+        not isinstance(scope, CorpusNamespace)
+        or not scope.is_implemented
+        or not isinstance(scope.candidate_scope, str)
+        or not CANDIDATE_SCOPE_PATTERN.fullmatch(scope.candidate_scope)
+    ):
         raise InvalidScopeError()
-    assert scope.candidate_scope is not None
     return (scope.corpus, scope.candidate_scope)
 
 
