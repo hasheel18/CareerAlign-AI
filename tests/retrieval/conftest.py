@@ -11,11 +11,22 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+import hashlib
+
+import numpy as np
+
 # pytest's default import mode does not add the repository root to sys.path.
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPOSITORY_ROOT))
 
+from backend.ingestion.config import EmbeddingConfig  # noqa: E402
+from backend.ingestion.embeddings import (  # noqa: E402
+    EmbeddingProfileConfig,
+    InjectedEmbeddingGenerator,
+    build_embedding_generator,
+)
+from backend.rag.adapters.in_memory import InMemoryChunkVectorStore  # noqa: E402
 from backend.schemas.ingestion import (  # noqa: E402
     Chunk,
     ChunkMetadata,
@@ -34,6 +45,7 @@ from backend.schemas.retrieval import (  # noqa: E402
     RetrievalResult,
     RetrievedEvidence,
     SimilarityMetric,
+    VectorMatch,
 )
 
 DOC_ID = "doc-" + "a" * 32
@@ -166,3 +178,72 @@ def make_result(**overrides: Any) -> RetrievalResult:
     }
     kwargs.update(overrides)
     return RetrievalResult(**kwargs)
+
+
+class DeterministicEncoder:
+    """Injected encoder double with reproducible, role-distinct vectors."""
+
+    def __init__(self, *, dimension: int = 4) -> None:
+        self.dimension = dimension
+        self.batches: list[tuple[str, ...]] = []
+
+    def __call__(self, texts: Sequence[str]) -> np.ndarray:
+        self.batches.append(tuple(texts))
+        rows = []
+        for text in texts:
+            digest = hashlib.sha256(text.encode("utf-8")).digest()
+            rows.append(
+                [(digest[i % len(digest)] / 255.0) + 0.01 for i in range(self.dimension)]
+            )
+        return np.asarray(rows, dtype=np.float32)
+
+
+def make_vector_match(**overrides: Any) -> VectorMatch:
+    """Build one valid CV vector hit."""
+    chunk = overrides.pop("chunk", None)
+    if chunk is None:
+        chunk = make_chunk()
+    metadata = overrides.pop("metadata", None)
+    if metadata is None:
+        metadata = make_metadata(chunk)
+    kwargs: dict[str, Any] = {
+        "chunk_id": metadata.chunk_id,
+        "metadata": metadata,
+        "score": 0.75,
+        "rank": 1,
+    }
+    kwargs.update(overrides)
+    return VectorMatch(**kwargs)
+
+
+def make_declared_generator(
+    *,
+    encoder: DeterministicEncoder | None = None,
+    formatting: EmbeddingFormatSpec = FORMAT,
+    l2_normalized: bool = True,
+    metric: SimilarityMetric = SimilarityMetric.COSINE,
+) -> InjectedEmbeddingGenerator:
+    """Build a Group 2 generator with a complete declarative profile."""
+    return build_embedding_generator(
+        IDENTITY,
+        DeterministicEncoder() if encoder is None else encoder,
+        config=EmbeddingConfig(batch_size=2),
+        profile_config=EmbeddingProfileConfig(formatting, l2_normalized, metric),
+    )
+
+
+def make_store(
+    *,
+    formatting: EmbeddingFormatSpec = FORMAT,
+    l2_normalized: bool = True,
+    metric: SimilarityMetric = SimilarityMetric.COSINE,
+) -> InMemoryChunkVectorStore:
+    """Build an in-memory reference store with a complete descriptor."""
+    return InMemoryChunkVectorStore(
+        EmbeddingCompatibility(
+            embedding=IDENTITY,
+            formatting=formatting,
+            l2_normalized=l2_normalized,
+            metric=metric,
+        )
+    )

@@ -62,6 +62,7 @@ __all__ = [
     "RetrievalResult",
     "RetrievedEvidence",
     "SimilarityMetric",
+    "VectorMatch",
     "validate_embedding_compatibility",
 ]
 
@@ -397,6 +398,49 @@ def validate_embedding_compatibility(
     if mismatches:
         raise ValueError("embedding compatibility mismatch: " + ", ".join(mismatches))
     return expected
+
+
+@dataclass(frozen=True)
+class VectorMatch:
+    """One vector-store hit, independent of physical payload layout."""
+
+    chunk_id: str
+    metadata: ChunkMetadata
+    score: float
+    rank: int
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.chunk_id, str) or not CHUNK_ID_PATTERN.fullmatch(self.chunk_id):
+            raise ValueError("chunk_id must match chk-<16 lowercase hex chars>")
+        if not isinstance(self.metadata, ChunkMetadata):
+            raise ValueError("metadata must be a ChunkMetadata")
+        if self.metadata.chunk_id != self.chunk_id:
+            raise ValueError("metadata chunk_id does not match hit chunk_id")
+        if self.metadata.source_type != SourceType.CV.value:
+            raise ValueError("only CV vector matches are supported")
+        if isinstance(self.score, bool) or not isinstance(self.score, (int, float)):
+            raise ValueError("score must be a finite number")
+        try:
+            score = float(self.score)
+        except (OverflowError, ValueError) as exc:
+            raise ValueError("score must be a finite number") from exc
+        if not math.isfinite(score):
+            raise ValueError("score must be a finite number")
+        _require_int(self.rank, "rank", 1)
+        object.__setattr__(self, "score", score)
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a plain hit description (metadata contains no chunk text)."""
+        return {
+            "chunk_id": self.chunk_id,
+            "metadata": self.metadata.as_dict(),
+            "score": self.score,
+            "rank": self.rank,
+        }
+
+    def redacted_dict(self) -> dict[str, Any]:
+        """Return the log-safe hit description."""
+        return self.as_dict()
 
 
 @dataclass(frozen=True)
