@@ -11,7 +11,7 @@ from backend.schemas.ingestion import EmbeddedDocument, EmbeddingIdentity, Index
 
 from .chunking import chunk_document
 from .config import ChunkingConfig, EmbeddingConfig, IngestionConfig
-from .embeddings import InjectedEmbeddingGenerator, build_embedding_generator
+from .embeddings import EmbeddingProfileConfig, InjectedEmbeddingGenerator, build_embedding_generator
 from .errors import IngestionError, IngestionErrorInfo
 from .parsers import PARSER_NAMES, build_parser
 from .pipeline import DocumentIngestor, IngestionResult
@@ -32,6 +32,7 @@ __all__ = [
     "EmbeddingConfig",
     "EmbeddingGenerator",
     "EmbeddingIdentity",
+    "EmbeddingProfileConfig",
     "EmbeddingRole",
     "IndexingReceipt",
     "InjectedEmbeddingGenerator",
