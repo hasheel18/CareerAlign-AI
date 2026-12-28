@@ -1,23 +1,30 @@
-"""Phase 7 retrieval contracts and error taxonomy.
+"""Phase 7 retrieval contracts, ports, and error taxonomy.
 
-Group 1 provides provider-neutral data contracts (in ``backend.schemas.retrieval``)
-and sanitized error definitions. No retrieval service, storage adapter,
-embedding model, vector database, HTTP endpoint, agent, or LangGraph workflow
-is implemented in this package yet.
+Groups 1–3 provide provider-neutral data contracts, sanitized error
+definitions, embedding profile integration, retrieval ports, compatibility
+validation, and a non-persistent in-memory reference adapter. No production
+embedding model, vector database, retrieval service, HTTP endpoint, agent, or
+LangGraph workflow is implemented in this package yet.
 """
 
 from __future__ import annotations
 
+from .compatibility import validate_store_compatibility
 from .errors import (
     RetrievalError,
     RetrievalErrorCode,
     RetrievalErrorInfo,
     RetrievalStage,
 )
+from .ports import ChunkResolver, ChunkVectorStore, EmbeddingProfileProvider
 
 __all__ = [
+    "ChunkResolver",
+    "ChunkVectorStore",
+    "EmbeddingProfileProvider",
     "RetrievalError",
     "RetrievalErrorCode",
     "RetrievalErrorInfo",
     "RetrievalStage",
+    "validate_store_compatibility",
 ]
