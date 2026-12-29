@@ -15,32 +15,21 @@ from backend.ingestion.errors import IngestionError
 from backend.ingestion.ports import EmbeddingGenerator
 from backend.ingestion.pipeline import DocumentIngestor
 from backend.schemas.ingestion import DocumentRequest, IndexingReceipt
-from backend.schemas.retrieval import CANDIDATE_SCOPE_PATTERN, CorpusNamespace
+from backend.schemas.retrieval import CorpusNamespace
 
 from .compatibility import validate_store_compatibility
 from .errors import (
     EvidenceIntegrityError,
     InvalidQueryError,
-    InvalidScopeError,
     RetrievalError,
     RetrievalErrorCode,
     RetrievalFailedError,
     RetrievalNotConfiguredError,
 )
 from .ports import ChunkVectorStore, EmbeddingProfileProvider
+from .scope import require_cv_scope
 
 __all__ = ["index_cv_document"]
-
-
-def _require_scope(scope: Any) -> CorpusNamespace:
-    if (
-        not isinstance(scope, CorpusNamespace)
-        or not scope.is_implemented
-        or not isinstance(scope.candidate_scope, str)
-        or not CANDIDATE_SCOPE_PATTERN.fullmatch(scope.candidate_scope)
-    ):
-        raise InvalidScopeError()
-    return scope
 
 
 def index_cv_document(
@@ -59,7 +48,7 @@ def index_cv_document(
     document ID and verified sink receipt. No scope token is serialized.
     """
     try:
-        bound_scope = _require_scope(scope)
+        bound_scope = require_cv_scope(scope)
         if not isinstance(request, DocumentRequest):
             raise InvalidQueryError()
         if not isinstance(embedder, EmbeddingGenerator) or not isinstance(
