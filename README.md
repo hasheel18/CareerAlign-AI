@@ -219,8 +219,10 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
 │   │   ├── compatibility.py
 │   │   ├── errors.py
 │   │   ├── indexing.py
+│   │   ├── lifecycle.py
 │   │   ├── ports.py
-│   │   └── retriever.py
+│   │   ├── retriever.py
+│   │   └── scope.py
 │   ├── schemas/
 │   │   ├── __init__.py
 │   │   ├── ingestion.py
@@ -347,7 +349,12 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
     │   └── test_validation.py
     ├── retrieval/
     │   ├── conftest.py
+    │   ├── store_contract.py
+    │   ├── test_in_memory_contract.py
     │   ├── test_indexing_isolation.py
+    │   ├── test_lifecycle.py
+    │   ├── test_lifecycle_e2e.py
+    │   ├── test_lifecycle_integration.py
     │   ├── test_retrieval_adapters.py
     │   ├── test_retrieval_contracts.py
     │   ├── test_retrieval_errors.py
@@ -355,7 +362,8 @@ Structure shown after this README is added; `.git`, `.venv`, `runtime/`, and `__
     │   ├── test_retrieval_interfaces_integration.py
     │   ├── test_retrieval_ports.py
     │   ├── test_retriever.py
-    │   └── test_retriever_integration.py
+    │   ├── test_retriever_integration.py
+    │   └── test_scope_guard.py
     ├── test_embedding_evaluation_dataset.py
     ├── test_llm_evaluation_dataset.py
     ├── llm_evaluation/
@@ -695,6 +703,7 @@ Implemented on the `integration/phase-7-retrieval` integration branch; provider-
 - Committing raw Phase 4 result artifacts; they remain under ignored `runtime/`.
 - Remaining planned quality tooling; Pytest and the Phase 2/Phase 3/Phase 4/Phase 6/Phase 7 Groups 1–7 test suites are in place.
 - Atomic/transactional CV document replacement and rollback; delete-then-index is non-transactional and a failed re-index leaves the deleted document unavailable.
+- Source-level digest propagation into retrieved evidence; `EmbeddedDocument.source_sha256` is currently not propagated through indexing into `RetrievedEvidence.source_sha256` (which remains `None`). Chunk-level SHA-256 digests and source references remain available and intact; source-level digest propagation is deferred to a future approved task.
 - Token-limit enforcement or auditing (`EmbeddingFormatSpec.max_tokens` is declarative only) and verified CV export.
 - Full application backend and React frontend.
 - Deployment.
