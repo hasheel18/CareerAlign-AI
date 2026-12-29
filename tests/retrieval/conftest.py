@@ -247,3 +247,31 @@ def make_store(
             metric=metric,
         )
     )
+
+
+class RecordingDeleteStore:
+    """Store double recording exact scoped delete calls and optional errors."""
+
+    def __init__(
+        self,
+        *,
+        compatibility: EmbeddingCompatibility = COMPATIBILITY,
+        delete_error: Exception | None = None,
+    ) -> None:
+        self.compatibility = compatibility
+        self._delete_error = delete_error
+        self.delete_calls: list[tuple[CorpusNamespace, str]] = []
+
+    def upsert(self, scope, chunks, vectors, metadata):
+        raise NotImplementedError
+
+    def delete(self, scope, document_id):
+        self.delete_calls.append((scope, document_id))
+        if self._delete_error is not None:
+            raise self._delete_error
+
+    def search(self, vector, *, scope, top_k, filters=None):
+        raise NotImplementedError
+
+    def resolve(self, chunk_ids, *, scope):
+        raise NotImplementedError

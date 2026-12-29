@@ -25,7 +25,6 @@ from backend.schemas.ingestion import (
     SourceType,
 )
 from backend.schemas.retrieval import (
-    CANDIDATE_SCOPE_PATTERN,
     MAX_TOP_K,
     CorpusNamespace,
     CorpusScope,
@@ -40,11 +39,11 @@ from ..errors import (
     EvidenceIntegrityError,
     InvalidFilterError,
     InvalidQueryError,
-    InvalidScopeError,
     RetrievalError,
     RetrievalFailedError,
 )
 from ..ports import ChunkResolver, ChunkVectorStore
+from ..scope import require_cv_scope
 from .base import ensure_deterministic_hits, translate_store_error
 
 NORM_TOLERANCE = 1e-6
@@ -63,14 +62,8 @@ class _StoredRecord:
 
 
 def _require_scope(scope: Any) -> tuple[CorpusScope, str]:
-    if (
-        not isinstance(scope, CorpusNamespace)
-        or not scope.is_implemented
-        or not isinstance(scope.candidate_scope, str)
-        or not CANDIDATE_SCOPE_PATTERN.fullmatch(scope.candidate_scope)
-    ):
-        raise InvalidScopeError()
-    return (scope.corpus, scope.candidate_scope)
+    key = require_cv_scope(scope)
+    return (key.corpus, key.candidate_scope)
 
 
 def _require_top_k(top_k: Any) -> int:

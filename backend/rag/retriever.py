@@ -32,6 +32,7 @@ from .errors import (
     RetrievalNotConfiguredError,
 )
 from .ports import ChunkResolver, ChunkVectorStore, EmbeddingProfileProvider
+from .scope import require_cv_scope
 
 __all__ = ["ChunkRetriever"]
 
@@ -65,6 +66,11 @@ class ChunkRetriever:
             if not isinstance(query, RetrievalQuery):
                 raise InvalidQueryError()
 
+            # Reject invalid or tampered scopes before compatibility checks,
+            # embedding generation, or any store operation, and propagate the
+            # validated binding unchanged.
+            bound_scope = require_cv_scope(query.scope)
+
             # Complete descriptor validation must succeed before any embedding
             # or vector search occurs.
             compatibility = validate_store_compatibility(self._embedder, self._store)
@@ -80,7 +86,7 @@ class ChunkRetriever:
                 hits = ensure_deterministic_hits(
                     self._store.search(
                         vector,
-                        scope=query.scope,
+                        scope=bound_scope,
                         top_k=query.top_k,
                         filters=query.filter,
                     ),
@@ -93,7 +99,7 @@ class ChunkRetriever:
 
             if not hits:
                 return RetrievalResult(
-                    scope=query.scope,
+                    scope=bound_scope,
                     compatibility=compatibility,
                     filter=query.filter,
                     top_k=query.top_k,
@@ -103,7 +109,7 @@ class ChunkRetriever:
             try:
                 resolved = self._resolver.resolve(
                     [hit.chunk_id for hit in hits],
-                    scope=query.scope,
+                    scope=bound_scope,
                 )
             except RetrievalError:
                 raise
@@ -131,7 +137,7 @@ class ChunkRetriever:
                             metadata=hit.metadata,
                             score=hit.score,
                             rank=hit.rank,
-                            corpus=query.scope.corpus,
+                            corpus=bound_scope.corpus,
                         )
                     )
                 except ValueError as exc:
@@ -139,7 +145,7 @@ class ChunkRetriever:
 
             try:
                 return RetrievalResult(
-                    scope=query.scope,
+                    scope=bound_scope,
                     compatibility=compatibility,
                     filter=query.filter,
                     top_k=query.top_k,
