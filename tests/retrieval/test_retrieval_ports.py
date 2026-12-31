@@ -15,6 +15,7 @@ from backend.rag import (
 from backend.rag.adapters import ensure_deterministic_hits, translate_store_error
 from backend.rag.adapters.in_memory import InMemoryChunkVectorStore
 from backend.rag.errors import EmbeddingIncompatibleError, RetrievalError, RetrievalFailedError
+from backend.schemas.ingestion import SourceType
 from backend.schemas.retrieval import (
     EmbeddingCompatibility,
     EmbeddingFormatSpec,
@@ -55,8 +56,11 @@ def test_vector_match_validation_and_serialization() -> None:
             chunk_id=match.chunk_id,
             metadata=replace(match.metadata, chunk_id="chk-" + "0" * 16),
         )
+    assert make_vector_match(
+        metadata=replace(match.metadata, source_type=SourceType.EMPLOYER.value)
+    ).metadata.source_type == "employer"
     with pytest.raises(ValueError, match="source_type"):
-        make_vector_match(metadata=replace(match.metadata, source_type="employer"))
+        make_vector_match(metadata=replace(match.metadata, source_type="job_description"))
     for bad_score in (float("nan"), float("inf"), True, "0.5", 10**400):
         with pytest.raises(ValueError, match="score"):
             make_vector_match(score=bad_score)

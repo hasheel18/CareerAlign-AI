@@ -10,11 +10,12 @@ Candidate scope is an opaque, server-owned token. Its issuance, authentication,
 and any mapping from ``DocumentRequest.candidate_id`` are deliberately out of
 scope for these contracts. Actual candidate isolation requires index-time scope
 binding and storage-level enforcement in later groups; this module only makes
-unscoped CV queries unrepresentable at the contract boundary.
+unscoped CV and employer queries unrepresentable at the contract boundary.
 
-Employer and job-description namespaces are reserved placeholders only. No
-``SourceType`` values are invented and no employer or job-description evidence
-pipeline is implemented here.
+The employer namespace uses its own opaque server-owned token and is separate
+from candidate scopes; job-description namespaces remain reserved placeholders.
+No employer or job-description collection or indexing pipeline is implemented
+by these contracts.
 """
 
 from __future__ import annotations
@@ -43,10 +44,12 @@ RETRIEVAL_SCHEMA_VERSION = 1
 MAX_QUERY_CHARS = 2_000
 MAX_TOP_K = 50
 CANDIDATE_SCOPE_PATTERN = re.compile(r"^scope-[0-9a-f]{32}$")
+EMPLOYER_SCOPE_PATTERN = re.compile(r"^employer-[0-9a-f]{32}$")
 _UNRESOLVED_REVISIONS = frozenset({"unresolved", "latest", "main", "head"})
 
 __all__ = [
     "CANDIDATE_SCOPE_PATTERN",
+    "EMPLOYER_SCOPE_PATTERN",
     "MAX_QUERY_CHARS",
     "MAX_TOP_K",
     "RETRIEVAL_SCHEMA_VERSION",
@@ -70,15 +73,34 @@ __all__ = [
 class CorpusScope(str, Enum):
     """Namespace classification of a retrieval corpus.
 
-    ``CV`` is the only implemented scope. ``EMPLOYER`` and ``JOB_DESCRIPTION``
-    are reserved namespace identifiers for future pipelines; they are not
-    supported ``SourceType`` values and have no evidence contracts or retrieval
-    support in this group.
+    ``CV`` and ``EMPLOYER`` are implemented retrieval corpora with disjoint,
+    server-owned scope tokens. ``JOB_DESCRIPTION`` remains a reserved namespace
+    identifier with no evidence pipeline.
     """
 
     CV = "cv"
     EMPLOYER = "employer"
     JOB_DESCRIPTION = "job_description"
+
+
+_IMPLEMENTED_CORPORA = frozenset({CorpusScope.CV, CorpusScope.EMPLOYER})
+
+
+def _has_valid_scope(scope: CorpusNamespace) -> bool:
+    """Return whether ``scope`` carries a complete, corpus-appropriate token."""
+    if scope.corpus is CorpusScope.CV:
+        return (
+            scope.employer_scope is None
+            and isinstance(scope.candidate_scope, str)
+            and CANDIDATE_SCOPE_PATTERN.fullmatch(scope.candidate_scope) is not None
+        )
+    if scope.corpus is CorpusScope.EMPLOYER:
+        return (
+            scope.candidate_scope is None
+            and isinstance(scope.employer_scope, str)
+            and EMPLOYER_SCOPE_PATTERN.fullmatch(scope.employer_scope) is not None
+        )
+    return False
 
 
 class SimilarityMetric(str, Enum):
@@ -129,14 +151,17 @@ def _require_text(value: Any, label: str, max_length: int) -> str:
 class CorpusNamespace:
     """Server-owned namespace that scopes one retrieval corpus.
 
-    ``candidate_scope`` is an opaque token (``scope-<32 lowercase hex chars>``)
-    supplied by the trusted server side of a later composition root. Group 1
-    defines only its shape; it does not issue tokens, authenticate callers, map
-    ``candidate_id`` values, or claim runtime candidate isolation.
+    ``candidate_scope`` (``scope-<32 lowercase hex chars>``) scopes CV evidence
+    and ``employer_scope`` (``employer-<32 lowercase hex chars>``) scopes
+    employer context. Tokens are supplied by the trusted server side of a later
+    composition root; these contracts define only their shape and do not issue
+    tokens, authenticate callers, map ``candidate_id`` values, or claim runtime
+    candidate isolation.
     """
 
     corpus: CorpusScope
     candidate_scope: str | None = None
+    employer_scope: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.corpus, CorpusScope):
@@ -150,20 +175,42 @@ class CorpusNamespace:
                     "candidate_scope must be an opaque server-owned token matching "
                     "scope-<32 lowercase hex chars>"
                 )
-        elif self.candidate_scope is not None:
-            raise ValueError("candidate_scope is reserved for the CV corpus")
+            if self.employer_scope is not None:
+                raise ValueError("employer_scope is reserved for the employer corpus")
+        elif self.corpus == CorpusScope.EMPLOYER:
+            if self.candidate_scope is not None:
+                raise ValueError("candidate_scope is reserved for the CV corpus")
+            # CorpusScope.EMPLOYER is implemented, but an unscoped employer
+            # namespace is invalid for retrieval, storage, and tool use.
+            # The placeholder remains constructible for CV guard tests.
+            if self.employer_scope is not None and (
+                not isinstance(self.employer_scope, str)
+                or not EMPLOYER_SCOPE_PATTERN.fullmatch(self.employer_scope)
+            ):
+                raise ValueError(
+                    "employer_scope must be an opaque server-owned token matching "
+                    "employer-<32 lowercase hex chars>"
+                )
+        elif self.candidate_scope is not None or self.employer_scope is not None:
+            raise ValueError(
+                "candidate_scope and employer_scope are reserved for implemented corpora"
+            )
 
     @property
     def is_implemented(self) -> bool:
-        """Return whether an evidence pipeline exists for this corpus."""
-        return self.corpus == CorpusScope.CV
+        """Return whether an evidence pipeline exists for this corpus.
+
+        This does not mean the namespace instance carries a valid scope token;
+        scope guards enforce that separately for CV and employer corpora.
+        """
+        return self.corpus in _IMPLEMENTED_CORPORA
 
     def as_dict(self) -> dict[str, Any]:
-        """Return a plain description excluding the candidate scope token."""
+        """Return a plain description excluding all scope tokens."""
         return {"corpus": self.corpus.value}
 
     def redacted_dict(self) -> dict[str, Any]:
-        """Return the log-safe description excluding the candidate scope token."""
+        """Return the log-safe description excluding all scope tokens."""
         return self.as_dict()
 
 
@@ -416,8 +463,11 @@ class VectorMatch:
             raise ValueError("metadata must be a ChunkMetadata")
         if self.metadata.chunk_id != self.chunk_id:
             raise ValueError("metadata chunk_id does not match hit chunk_id")
-        if self.metadata.source_type != SourceType.CV.value:
-            raise ValueError("only CV vector matches are supported")
+        if self.metadata.source_type not in {
+            SourceType.CV.value,
+            SourceType.EMPLOYER.value,
+        }:
+            raise ValueError("only CV and employer vector matches are supported")
         if isinstance(self.score, bool) or not isinstance(self.score, (int, float)):
             raise ValueError("score must be a finite number")
         try:
@@ -454,12 +504,14 @@ class RetrievalQuery:
 
     def __post_init__(self) -> None:
         _require_text(self.text, "text", MAX_QUERY_CHARS)
-        if not isinstance(self.scope, CorpusNamespace):
-            raise ValueError("scope must be a CorpusNamespace")
-        if not self.scope.is_implemented:
+        if (
+            not isinstance(self.scope, CorpusNamespace)
+            or self.scope.corpus not in _IMPLEMENTED_CORPORA
+            or not _has_valid_scope(self.scope)
+        ):
             raise ValueError(
-                "only CV evidence queries are supported; employer and "
-                "job-description scopes are reserved"
+                "only CV and employer evidence queries are supported; "
+                "job-description and unscoped namespaces are reserved"
             )
         _require_int(self.top_k, "top_k", 1)
         if self.top_k > MAX_TOP_K:
@@ -502,9 +554,9 @@ class RetrievedEvidence:
             self.metadata, ChunkMetadata
         ):
             raise ValueError("chunk must be a Chunk and metadata must be a ChunkMetadata")
-        if not isinstance(self.corpus, CorpusScope) or self.corpus != CorpusScope.CV:
+        if not isinstance(self.corpus, CorpusScope) or self.corpus not in _IMPLEMENTED_CORPORA:
             raise ValueError(
-                "only CV evidence is supported; employer and job-description "
+                "only CV and employer evidence is supported; job-description "
                 "scopes are reserved"
             )
         if (
@@ -605,10 +657,14 @@ class RetrievalResult:
     evidence: tuple[RetrievedEvidence, ...]
 
     def __post_init__(self) -> None:
-        if not isinstance(self.scope, CorpusNamespace) or not self.scope.is_implemented:
+        if (
+            not isinstance(self.scope, CorpusNamespace)
+            or self.scope.corpus not in _IMPLEMENTED_CORPORA
+            or not _has_valid_scope(self.scope)
+        ):
             raise ValueError(
-                "only CV retrieval results are supported; employer and "
-                "job-description scopes are reserved"
+                "only CV and employer retrieval results are supported; "
+                "job-description and unscoped namespaces are reserved"
             )
         if not isinstance(self.compatibility, EmbeddingCompatibility) or not (
             self.compatibility.is_complete
