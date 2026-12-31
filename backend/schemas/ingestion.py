@@ -32,12 +32,12 @@ MAX_TEXT_CHARS = 2_000_000
 class SourceType(str, Enum):
     """Origin classification of an ingested document.
 
-    Employer and job-description sources will be added when those pipelines are
-    implemented. They must never be labeled ``CV`` because employer information
-    is not evidence of candidate experience.
+    Employer information is never labeled ``CV`` because it is not evidence of
+    candidate experience. Job-description sources remain reserved.
     """
 
     CV = "cv"
+    EMPLOYER = "employer"
 
 
 class DocumentFormat(str, Enum):
