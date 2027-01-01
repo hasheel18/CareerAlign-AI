@@ -481,6 +481,22 @@ class SafeHttpPageFetcher:
         self._max_response_bytes = max_response_bytes
         self._max_redirects = max_redirects
 
+    def validate_url(self, raw: str) -> ValidatedUrl:
+        """Validate ``raw`` under this fetcher's exact allowlist and DNS policy.
+
+        Delegates to ``validate_public_url`` with the same server-owned domain
+        allowlist and ``DnsPolicy`` used by ``fetch()``. No network request is
+        made; ``fetch()`` independently revalidates the returned object and
+        applies all redirect, pinning, and deadline protections.
+        """
+        deadline = time.monotonic() + self._total_timeout
+        return validate_public_url(
+            raw,
+            allowed_domains=self._allowed_domains,
+            resolver=self._resolver(deadline),
+            deadline=deadline,
+        )
+
     def fetch(self, url: ValidatedUrl) -> CollectedPage:
         """Revalidate ``url``, then fetch using its pinned IP and one shared deadline."""
         deadline = time.monotonic() + self._total_timeout
@@ -520,8 +536,15 @@ class SafeHttpPageFetcher:
                 resolver=resolver,
                 deadline=deadline,
             )
+            # ``original`` may be a non-canonical request URL (for example an
+            # uppercase scheme), so compare the canonical security fields of
+            # both validations instead of whole-object equality, which would
+            # also compare the raw ``original`` text.
             if (
-                expected != from_original
+                expected.url != from_original.url
+                or expected.host != from_original.host
+                or expected.port != from_original.port
+                or expected.pinned_ip != from_original.pinned_ip
                 or url.url != expected.url
                 or url.host != expected.host
                 or url.port != expected.port

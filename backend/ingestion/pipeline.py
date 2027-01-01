@@ -143,6 +143,17 @@ class DocumentIngestor:
         except Exception as exc:
             raise EmbeddingFailedError(document_id=document_id) from exc
 
+    def parse_document(
+        self, request: DocumentRequest
+    ) -> tuple[ParsedDocument, tuple[Chunk, ...]]:
+        """Validate, parse, and chunk ``request`` without embedding or indexing.
+
+        Returns the server-owned ``ParsedDocument`` and its immutable chunk
+        tuple. No embedder, sink, or persistence is invoked.
+        """
+        _document_id, parsed, chunks = self._validate_parse_chunk(request)
+        return parsed, chunks
+
     def ingest(
         self,
         request: DocumentRequest,
