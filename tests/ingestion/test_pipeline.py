@@ -15,6 +15,7 @@ from backend.ingestion.errors import (
     IndexingFailedError,
     IndexingNotConfiguredError,
     IngestionError,
+    InvalidDocumentError,
     ParserError,
 )
 from backend.ingestion.parsers import build_parser
@@ -24,7 +25,15 @@ from backend.ingestion.ports import (
     DocumentParser,
     EmbeddingGenerator,
 )
-from backend.schemas.ingestion import DocumentFormat, EmbeddedDocument
+from backend.schemas.ingestion import (
+    DOCUMENT_ID_PATTERN,
+    Chunk,
+    DocumentFormat,
+    DocumentRequest,
+    EmbeddedDocument,
+    ParsedDocument,
+    SourceType,
+)
 
 from conftest import (
     InMemoryChunkSink,
@@ -173,3 +182,143 @@ def test_port_conformance_with_test_doubles() -> None:
     assert isinstance(build_parser(DocumentFormat.PDF), DocumentParser)
     assert isinstance(StubEmbeddingGenerator(), EmbeddingGenerator)
     assert isinstance(InMemoryChunkSink(), ChunkIndexSink)
+
+
+# --- DocumentIngestor.parse_document() foundational interface -------------
+
+
+def _html_employer_request() -> DocumentRequest:
+    return DocumentRequest(
+        source_type=SourceType.EMPLOYER,
+        filename="page-<hash>.html",
+        format=DocumentFormat.HTML,
+        content=(
+            b"<!doctype html><html><body><h1>Culture</h1>"
+            b"<p>We build resilient platform services.</p></body></html>"
+        ),
+        source_url="https://careers.example.com/openings",
+    )
+
+
+def test_parse_document_html_provenance_and_determinism() -> None:
+    """parse_document() parses/chunks HTML with provenance and no side effects."""
+    embedder = StubEmbeddingGenerator(dimension=4)
+    sink = InMemoryChunkSink()
+    ingestor = DocumentIngestor(embedder=embedder, sink=sink)
+    parsed, chunks = ingestor.parse_document(_html_employer_request())
+
+    assert isinstance(parsed, ParsedDocument)
+    assert isinstance(chunks, tuple)
+    assert DOCUMENT_ID_PATTERN.fullmatch(parsed.document_id)
+    assert parsed.format is DocumentFormat.HTML
+    assert parsed.source_type is SourceType.EMPLOYER
+    assert parsed.source_url == "https://careers.example.com/openings"
+    assert parsed.parser.name == "stdlib-html-parser"
+    assert [block.text for block in parsed.blocks] == [
+        "Culture",
+        "We build resilient platform services.",
+    ]
+    assert [block.block_id for block in parsed.blocks] == [
+        f"{parsed.document_id}:b0000",
+        f"{parsed.document_id}:b0001",
+    ]
+    assert chunks and all(isinstance(chunk, Chunk) for chunk in chunks)
+    assert all(chunk.document_id == parsed.document_id for chunk in chunks)
+    assert all(chunk.source_url == parsed.source_url for chunk in chunks)
+    assert all(
+        chunk.to_metadata(parsed.parser).as_dict()["source_url"] == parsed.source_url
+        for chunk in chunks
+    )
+    assert embedder.calls == []
+    assert sink.records == {}
+
+    # Deterministic content and relative IDs across calls; only the server-
+    # generated document_id is new.
+    parsed_again, chunks_again = ingestor.parse_document(_html_employer_request())
+    assert parsed_again.document_id != parsed.document_id
+    assert [block.text for block in parsed_again.blocks] == [
+        block.text for block in parsed.blocks
+    ]
+    assert [block.block_id.split(":b")[-1] for block in parsed_again.blocks] == [
+        block.block_id.split(":b")[-1] for block in parsed.blocks
+    ]
+    assert [
+        (c.chunk_index, c.text, tuple(block.split(":b")[-1] for block in c.source_blocks))
+        for c in chunks_again
+    ] == [
+        (c.chunk_index, c.text, tuple(block.split(":b")[-1] for block in c.source_blocks))
+        for c in chunks
+    ]
+    assert embedder.calls == []
+    assert sink.records == {}
+
+
+def test_parse_document_rejects_cv_url_invalid_magic_and_oversize() -> None:
+    """Validation errors are sanitized and no embedder/sink is invoked."""
+    embedder = StubEmbeddingGenerator()
+    sink = InMemoryChunkSink()
+    ingestor = DocumentIngestor(embedder=embedder, sink=sink)
+
+    with pytest.raises(ValueError, match="source_url"):
+        DocumentRequest(
+            source_type=SourceType.CV,
+            filename="cv.pdf",
+            format=DocumentFormat.PDF,
+            content=b"%PDF-1.7\ncontent",
+            source_url="https://careers.example.com/",
+        )
+    forged = object.__new__(DocumentRequest)
+    for name, value in (
+        ("source_type", SourceType.CV),
+        ("filename", "cv.pdf"),
+        ("format", DocumentFormat.PDF),
+        ("content", b"%PDF-1.7\ncontent"),
+        ("candidate_id", None),
+        ("source_url", "https://careers.example.com/"),
+    ):
+        object.__setattr__(forged, name, value)
+    with pytest.raises(InvalidDocumentError):
+        ingestor.parse_document(forged)
+
+    mislabeled = DocumentRequest(
+        source_type=SourceType.EMPLOYER,
+        filename="page.html",
+        format=DocumentFormat.HTML,
+        content=b"%PDF-1.7\nbinary",
+        source_url="https://employer.test/",
+    )
+    with pytest.raises(InvalidDocumentError) as exc:
+        ingestor.parse_document(mislabeled)
+    assert exc.value.code == ErrorCode.FORMAT_MISMATCH
+
+    tight = DocumentIngestor(config=IngestionConfig(max_file_bytes=16))
+    oversized = DocumentRequest(
+        source_type=SourceType.EMPLOYER,
+        filename="page.html",
+        format=DocumentFormat.HTML,
+        content=b"<html><body><p>" + b"x" * 100 + b"</p></body></html>",
+        source_url="https://employer.test/",
+    )
+    with pytest.raises(InvalidDocumentError) as big:
+        tight.parse_document(oversized)
+    assert big.value.code == ErrorCode.FILE_TOO_LARGE
+    assert embedder.calls == []
+    assert sink.records == {}
+
+
+def test_parse_document_preserves_pdf_and_docx_behavior(pdf_bytes: bytes, docx_bytes: bytes) -> None:
+    """Existing PDF/DOCX parsing and CV None-provenance are unchanged."""
+    embedder = StubEmbeddingGenerator()
+    sink = InMemoryChunkSink()
+    ingestor = DocumentIngestor(embedder=embedder, sink=sink)
+
+    for content, fmt, parser_name in (
+        (pdf_bytes, DocumentFormat.PDF, "pypdf-pdf-parser"),
+        (docx_bytes, DocumentFormat.DOCX, "python-docx-docx-parser"),
+    ):
+        parsed, chunks = ingestor.parse_document(request_for(content, fmt))
+        assert parsed.parser.name == parser_name
+        assert parsed.source_url is None
+        assert chunks and all(chunk.source_url is None for chunk in chunks)
+    assert embedder.calls == []
+    assert sink.records == {}

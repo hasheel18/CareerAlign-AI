@@ -13,6 +13,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from backend.employer.errors import EmployerCollectionError, EmployerCollectionErrorCode
 from backend.ingestion.errors import ErrorCode as IngestionErrorCode
 from backend.ingestion.errors import IngestionError
 from backend.rag.errors import RetrievalError, RetrievalErrorCode
@@ -97,11 +98,28 @@ _RETRIEVAL_CODE_MAP: dict[RetrievalErrorCode, ToolErrorCode] = {
     RetrievalErrorCode.EVIDENCE_INTEGRITY_ERROR: ToolErrorCode.DEPENDENCY_FAILED,
 }
 
-# Fail fast if a future Phase 6/7 code is added without an explicit tool mapping.
-if set(_INGESTION_CODE_MAP) != set(IngestionErrorCode) or set(_RETRIEVAL_CODE_MAP) != set(
-    RetrievalErrorCode
+_EMPLOYER_CODE_MAP: dict[EmployerCollectionErrorCode, ToolErrorCode] = {
+    EmployerCollectionErrorCode.INVALID_URL: ToolErrorCode.INVALID_ARGUMENTS,
+    EmployerCollectionErrorCode.ALLOWLIST_DENIED: ToolErrorCode.INVALID_ARGUMENTS,
+    EmployerCollectionErrorCode.BLOCKED_ADDRESS: ToolErrorCode.DEPENDENCY_FAILED,
+    EmployerCollectionErrorCode.REDIRECT_LIMIT: ToolErrorCode.DEPENDENCY_FAILED,
+    EmployerCollectionErrorCode.TIMEOUT: ToolErrorCode.DEPENDENCY_FAILED,
+    EmployerCollectionErrorCode.RESPONSE_TOO_LARGE: ToolErrorCode.LIMIT_EXCEEDED,
+    EmployerCollectionErrorCode.UNSUPPORTED_CONTENT_TYPE: ToolErrorCode.DEPENDENCY_FAILED,
+    EmployerCollectionErrorCode.HTTP_STATUS: ToolErrorCode.DEPENDENCY_FAILED,
+    EmployerCollectionErrorCode.TLS_FAILED: ToolErrorCode.DEPENDENCY_FAILED,
+    EmployerCollectionErrorCode.PINNING_FAILED: ToolErrorCode.DEPENDENCY_FAILED,
+}
+
+# Fail fast if a future Phase 6/7/4A code is added without an explicit tool mapping.
+if (
+    set(_INGESTION_CODE_MAP) != set(IngestionErrorCode)
+    or set(_RETRIEVAL_CODE_MAP) != set(RetrievalErrorCode)
+    or set(_EMPLOYER_CODE_MAP) != set(EmployerCollectionErrorCode)
 ):
-    raise RuntimeError("tool error translation maps must cover every ingestion and retrieval code")
+    raise RuntimeError(
+        "tool error translation maps must cover every ingestion, retrieval, and employer code"
+    )
 
 
 def translate_tool_error(error: Exception, *, tool_name: str) -> ToolError:
@@ -119,6 +137,9 @@ def translate_tool_error(error: Exception, *, tool_name: str) -> ToolError:
         return ToolError(code, tool_name=safe_name)
     if isinstance(error, RetrievalError):
         code = _RETRIEVAL_CODE_MAP[error.code]
+        return ToolError(code, tool_name=safe_name)
+    if isinstance(error, EmployerCollectionError):
+        code = _EMPLOYER_CODE_MAP[error.code]
         return ToolError(code, tool_name=safe_name)
     if isinstance(error, ValidationError):
         return ToolError(ToolErrorCode.INVALID_ARGUMENTS, tool_name=safe_name)

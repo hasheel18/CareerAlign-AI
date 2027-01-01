@@ -974,3 +974,126 @@ def test_non_dns_policy_instance_is_rejected() -> None:
             allowed_domains=ALLOWLIST,
             dns_policy=object(),  # type: ignore[arg-type]
         )
+
+
+# --- SafeHttpPageFetcher.validate_url() foundational interface -------------
+
+
+def test_validate_url_reuses_fetcher_policy_and_feeds_fetch(
+    local_server, loopback_router, test_dns_policy: DnsPolicy
+) -> None:
+    """validate_url() uses the same allowlist/DNS policy as fetch()."""
+    loopback_router.map(PRIMARY_IP, 80, local_server.port)
+    local_server.state["routes"]["/openings?lang=en"] = {
+        "body": b"<html><p>Openings</p></html>"
+    }
+    fetcher = make_fetcher(test_dns_policy)
+
+    for raw in (
+        "http://employer.test/openings?lang=en",
+        "HTTP://EMPLOYER.TEST:80/openings?lang=en",
+        "http://EMPLOYER.TEST/openings?lang=en",
+    ):
+        validated = fetcher.validate_url(raw)
+        assert validated.url == "http://employer.test/openings?lang=en"
+        assert validated.host == "employer.test"
+        assert validated.port == 80
+        assert validated.pinned_ip == PRIMARY_IP
+        page = fetcher.fetch(validated)
+        assert page.source_url == "http://employer.test/openings?lang=en"
+        assert page.content == b"<html><p>Openings</p></html>"
+    assert len(loopback_router.calls) == 3
+    assert all(call[0] == (PRIMARY_IP, 80) for call in loopback_router.calls)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected_code"),
+    [
+        ("https://evil.com/", EmployerCollectionErrorCode.ALLOWLIST_DENIED),
+        ("ftp://employer.test/", EmployerCollectionErrorCode.INVALID_URL),
+        ("https://user:pass@employer.test/", EmployerCollectionErrorCode.INVALID_URL),
+        ("https://employer.test:8080/", EmployerCollectionErrorCode.INVALID_URL),
+        ("https://employer.test/page#frag", EmployerCollectionErrorCode.INVALID_URL),
+    ],
+)
+def test_validate_url_rejects_disallowed_and_invalid_urls(
+    test_dns_policy: DnsPolicy, raw: str, expected_code: EmployerCollectionErrorCode
+) -> None:
+    """Allowlist, scheme, port, credential, and canonicality checks are preserved."""
+    with pytest.raises(EmployerCollectionError) as exc:
+        make_fetcher(test_dns_policy).validate_url(raw)
+    assert exc.value.code is expected_code
+
+
+def test_validate_url_uses_fetcher_dns_policy_for_private_addresses(
+    loopback_router,
+) -> None:
+    """A DNS policy resolving to loopback or mixed answers still fails closed."""
+    for answers in (("127.0.0.1",), (PRIMARY_IP, "10.0.0.5")):
+        fetcher = make_fetcher(DnsPolicy({"employer.test": answers}))
+        with pytest.raises(EmployerCollectionError) as exc:
+            fetcher.validate_url("http://employer.test/")
+        assert exc.value.code is EmployerCollectionErrorCode.BLOCKED_ADDRESS
+    assert loopback_router.calls == []
+
+
+def test_fetch_protections_remain_intact_after_validate_url(
+    local_server, loopback_router, test_dns_policy: DnsPolicy
+) -> None:
+    """Redirect and SSRF protections in fetch() are unchanged."""
+    loopback_router.map(PRIMARY_IP, 80, local_server.port)
+    local_server.state["routes"]["/redirect"] = {
+        "status": 302,
+        "headers": {"Location": "http://169.254.169.254/latest/meta-data/"},
+        "body": b"",
+    }
+    fetcher = make_fetcher(test_dns_policy)
+    validated = fetcher.validate_url("http://employer.test/redirect")
+    assert validated.url == "http://employer.test/redirect"
+    with pytest.raises(EmployerCollectionError) as exc:
+        fetcher.fetch(validated)
+    assert exc.value.code is EmployerCollectionErrorCode.INVALID_URL
+    assert "169.254.169.254" not in str(exc.value)
+    assert (("169.254.169.254", 80), None, None) not in loopback_router.calls
+
+
+def test_forged_original_and_tampered_fields_remain_rejected(
+    loopback_router, test_dns_policy: DnsPolicy
+) -> None:
+    """Allowing non-canonical originals does not allow a mismatched original."""
+    fetcher = make_fetcher(test_dns_policy)
+    canonical = fetcher.validate_url("http://employer.test/openings")
+
+    for forged_original, expected_code in (
+        ("http://127.0.0.1/admin", EmployerCollectionErrorCode.INVALID_URL),
+        ("http://employer.test/other", EmployerCollectionErrorCode.PINNING_FAILED),
+        ("http://evil.com/openings", EmployerCollectionErrorCode.ALLOWLIST_DENIED),
+    ):
+        forged = _forged_url(
+            original=forged_original,
+            url=canonical.url,
+            host=canonical.host,
+            port=canonical.port,
+            pinned_ip=canonical.pinned_ip,
+        )
+        with pytest.raises(EmployerCollectionError) as exc:
+            fetcher.fetch(forged)
+        assert exc.value.code is expected_code
+
+    for field, bad_value in (
+        ("pinned_ip", "127.0.0.1"),
+        ("port", 8080),
+        ("url", "http://employer.test/other"),
+    ):
+        tampered = _forged_url(
+            original=canonical.original,
+            url=canonical.url,
+            host=canonical.host,
+            port=canonical.port,
+            pinned_ip=canonical.pinned_ip,
+        )
+        object.__setattr__(tampered, field, bad_value)
+        with pytest.raises(EmployerCollectionError) as exc:
+            fetcher.fetch(tampered)
+        assert exc.value.code is EmployerCollectionErrorCode.PINNING_FAILED
+    assert loopback_router.calls == []
