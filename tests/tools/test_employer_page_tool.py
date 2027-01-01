@@ -28,6 +28,9 @@ from backend.employer.errors import (  # noqa: E402
 )
 from backend.employer.fetcher import SafeHttpPageFetcher  # noqa: E402
 from backend.employer.urls import MAX_URL_CHARS, DnsPolicy  # noqa: E402
+from backend.ingestion.config import IngestionConfig  # noqa: E402
+from backend.ingestion.errors import ErrorCode as IngestionErrorCode  # noqa: E402
+from backend.ingestion.errors import IngestionError  # noqa: E402
 from backend.ingestion.pipeline import DocumentIngestor  # noqa: E402
 from backend.rag.errors import InvalidScopeError  # noqa: E402
 from backend.rag.scope import require_cv_scope  # noqa: E402
@@ -80,11 +83,15 @@ from .tool_contract import (  # noqa: E402
 EMPLOYER_SCOPE = "employer-" + "a" * 32
 OTHER_EMPLOYER_SCOPE = "employer-" + "b" * 32
 CV_SCOPE = "scope-" + "d" * 32
+# Links are intentionally present outside content elements: the tool must not
+# discover, follow, or fetch them (same-host and off-host).
 _HTML = (
     b"<!doctype html><html><head><title>HIDDEN_TITLE</title>"
     b"<script>SECRET_SCRIPT</script></head><body>"
     b"<h1>Engineering</h1><p>We build <b>platform</b> services.</p>"
     b"<!-- SECRET_COMMENT --><p>Caf&eacute; &amp; tea</p>"
+    b'<a href="http://employer.test/other">More</a>'
+    b'<a href="http://evil.com/external">External</a>'
     b"</body></html>"
 )
 _PROJECTION_KEYS = {
@@ -151,9 +158,13 @@ def _conformance_spec(context: dict[str, Any]) -> ToolSpec:
 
 
 def _assert_sanitized_failure(
-    message: Any, expected_code: ToolErrorCode, collection_code: EmployerCollectionErrorCode
+    message: Any,
+    expected_code: ToolErrorCode,
+    collection_code: EmployerCollectionErrorCode | None = None,
+    *,
+    ingestion_code: IngestionErrorCode | None = None,
 ) -> ToolResult:
-    """Assert full EmployerCollectionError -> ToolError -> ToolResult sanitization."""
+    """Assert full domain error -> ToolError -> ToolResult sanitization."""
     content = json.loads(message.content)
     assert content["status"] == ToolStatus.ERROR.value
     assert content["error"]["code"] == expected_code.value
@@ -179,6 +190,8 @@ def _assert_sanitized_failure(
     for text in rendered:
         assert "PRIVATE_BODY_SECRET" not in text
         assert "INTERNAL_DIAGNOSTIC" not in text
+        assert "SECRET_SCRIPT" not in text
+        assert "<html>" not in text
         assert PRIMARY_IP not in text
         assert EMPLOYER_SCOPE not in text
 
@@ -187,8 +200,13 @@ def _assert_sanitized_failure(
     root = artifact._cause
     while root.__cause__ is not None:
         root = root.__cause__
-    assert isinstance(root, EmployerCollectionError)
-    assert root.code is collection_code
+    if collection_code is not None:
+        assert isinstance(root, EmployerCollectionError)
+        assert root.code is collection_code
+    else:
+        assert ingestion_code is not None
+        assert isinstance(root, IngestionError)
+        assert root.code is ingestion_code
     return artifact
 
 
@@ -729,3 +747,75 @@ def test_extra_arguments_cannot_override_server_policy(
     assert employer_context["router"].calls == []
     assert employer_context["embedder"].calls == []
     assert employer_context["sink"].records == {}
+
+
+def test_ingestion_empty_document_fails_sanitized(
+    employer_context: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Excluded-only HTML triggers EmptyDocumentError through the tool path."""
+    monkeypatch.chdir(tmp_path)
+    context = employer_context
+    context["router"].map(PRIMARY_IP, 80, context["server"].port)
+    html = (
+        b"<!doctype html><html><head><title>HIDDEN_TITLE</title>"
+        b"<script>SECRET_SCRIPT</script></head><body>"
+        b"<!-- SECRET_COMMENT INTERNAL_DIAGNOSTIC --></body></html>"
+    )
+    context["server"].state["routes"]["/empty"] = {
+        "body": html,
+        "content_type": "text/html; charset=utf-8",
+    }
+
+    message = invoke_tool_call(context["tool"], {"url": "http://employer.test/empty"})
+    _assert_sanitized_failure(
+        message,
+        ToolErrorCode.INVALID_ARGUMENTS,
+        ingestion_code=IngestionErrorCode.EMPTY_DOCUMENT,
+    )
+    assert "HIDDEN_TITLE" not in message.content
+    assert "SECRET_COMMENT" not in message.content
+    assert len(context["router"].calls) == 1
+    assert context["server"].state["requests"] == ["/empty"]
+    assert list(tmp_path.iterdir()) == []
+    assert context["embedder"].calls == []
+    assert context["sink"].records == {}
+
+
+def test_ingestion_text_limit_fails_sanitized(
+    employer_context: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Restrictive IngestionConfig triggers TEXT_LIMIT_EXCEEDED through the tool."""
+    monkeypatch.chdir(tmp_path)
+    context = employer_context
+    context["router"].map(PRIMARY_IP, 80, context["server"].port)
+    body = b"<p>" + b"PRIVATE_BODY_SECRET " * 4 + b"</p>"
+    context["server"].state["routes"]["/long"] = {
+        "body": body,
+        "content_type": "text/html",
+    }
+    restrictive_ingestor = DocumentIngestor(
+        config=IngestionConfig(max_text_chars=20),
+        embedder=context["embedder"],
+        sink=context["sink"],
+    )
+    tool = build_fetch_employer_page_tool(
+        fetcher=context["fetcher"],
+        ingestor=restrictive_ingestor,
+        scope=context["scope"],
+    )
+
+    message = invoke_tool_call(tool, {"url": "http://employer.test/long"})
+    _assert_sanitized_failure(
+        message,
+        ToolErrorCode.LIMIT_EXCEEDED,
+        ingestion_code=IngestionErrorCode.TEXT_LIMIT_EXCEEDED,
+    )
+    assert len(context["router"].calls) == 1
+    assert context["server"].state["requests"] == ["/long"]
+    assert list(tmp_path.iterdir()) == []
+    assert context["embedder"].calls == []
+    assert context["sink"].records == {}
