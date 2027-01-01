@@ -7,6 +7,7 @@ Extracted text is treated strictly as untrusted data.
 
 from __future__ import annotations
 
+import re
 import stat
 import zipfile
 import zlib
@@ -33,6 +34,9 @@ from .errors import (
 )
 
 _REQUIRED_DOCX_ENTRIES = ("[Content_Types].xml", "_rels/.rels", "word/document.xml")
+# Full-content C-speed scan: C0 controls and DEL are never valid in HTML, while
+# tab, LF, form feed, and CR remain allowed as whitespace.
+_HTML_CONTROL_BYTES = re.compile(rb"[\x00-\x08\x0b\x0e-\x1f\x7f]")
 
 
 def normalize_text(value: str) -> str:
@@ -94,6 +98,15 @@ def validate_magic_bytes(
         return
     if expected == DocumentFormat.DOCX:
         if not content.startswith(b"PK\x03\x04") or not zipfile.is_zipfile(BytesIO(content)):
+            raise InvalidDocumentError(ErrorCode.FORMAT_MISMATCH, document_id=document_id)
+        return
+    if expected == DocumentFormat.HTML:
+        if (
+            content.startswith((b"%PDF-", b"PK\x03\x04"))
+            or _HTML_CONTROL_BYTES.search(content) is not None
+            or b"<" not in content
+            or b">" not in content
+        ):
             raise InvalidDocumentError(ErrorCode.FORMAT_MISMATCH, document_id=document_id)
         return
     raise UnsupportedFormatError(document_id=document_id)

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 
 from backend.schemas.ingestion import (
     Chunk,
@@ -26,6 +27,7 @@ from backend.schemas.ingestion import (
     EmbeddedDocument,
     IngestionResult,
     ParsedDocument,
+    SourceType,
 )
 
 from .chunking import chunk_document
@@ -37,6 +39,7 @@ from .errors import (
     IndexingFailedError,
     IndexingNotConfiguredError,
     IngestionError,
+    InvalidDocumentError,
     ParserError,
 )
 from .parsers import build_parser
@@ -72,6 +75,8 @@ class DocumentIngestor:
         self, request: DocumentRequest
     ) -> tuple[str, ParsedDocument, tuple[Chunk, ...]]:
         document_id = f"doc-{uuid.uuid4().hex}"
+        if request.source_type is SourceType.CV and request.source_url is not None:
+            raise InvalidDocumentError(document_id=document_id)
         validate_document_request(request, self._config, document_id=document_id)
         validate_magic_bytes(request.content, request.format, document_id=document_id)
 
@@ -81,6 +86,7 @@ class DocumentIngestor:
             filename=request.filename,
             format=request.format,
             content=request.content,
+            source_url=request.source_url,
         )
 
         try:
@@ -94,6 +100,10 @@ class DocumentIngestor:
             raise
         except Exception as exc:
             raise ParserError(document_id=document_id) from exc
+
+        # Attach server-validated provenance uniformly without modifying
+        # existing PDF/DOCX parser implementations.
+        parsed = replace(parsed, source_url=document.source_url)
 
         try:
             chunks = chunk_document(parsed, self._chunking_config)

@@ -88,6 +88,7 @@ def chunk_document(
                 section=section,
                 page_start=pages[0] if pages else None,
                 page_end=pages[-1] if pages else None,
+                source_url=parsed.source_url,
             )
         )
 

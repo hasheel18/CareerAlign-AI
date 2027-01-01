@@ -168,8 +168,10 @@ def test_chunk_deterministic_identity_and_flat_metadata() -> None:
         "parser_name",
         "parser_version",
         "schema_version",
+        "source_url",
     }
     assert all(isinstance(value, (str, int)) for value in metadata.values())
+    assert metadata["source_url"] == ""
     assert metadata["source_blocks"] == BLOCK_ID
     assert metadata["page_end"] == 2
     with pytest.raises(ValueError):
@@ -296,3 +298,160 @@ def test_embedded_document_rejects_misalignment() -> None:
                 vectors=vectors,
                 metadata=metadata_tuple,
             )
+
+
+@pytest.mark.parametrize(
+    "bad_url",
+    [
+        "",
+        " " * 10,
+        "https://" + "a" * 2_100,
+        "ftp://example.com/page",
+        "file:///etc/passwd",
+        "https://user:pass@example.com/page",
+        "https://@example.com/page",
+        "https://example.com/page#fragment",
+        "https://example.com/\n",
+        "https://example.com/\u202e",
+        "https://example.com/\u00a0",
+        "https://",
+        123,
+    ],
+)
+def test_source_url_validation_rejects_unsafe_values(bad_url: object) -> None:
+    """All ingestion contracts reject unsafe or malformed source URLs."""
+    with pytest.raises(ValueError, match="source_url"):
+        DocumentRequest(
+            source_type=SourceType.EMPLOYER,
+            filename="page.html",
+            format=DocumentFormat.HTML,
+            content=b"<html><body>Hello</body></html>",
+            source_url=bad_url,  # type: ignore[arg-type]
+        )
+
+
+def test_source_url_optional_defaults_and_metadata_propagation() -> None:
+    """None is valid, and source_url flows into flat chunk metadata."""
+    url = "https://careers.example.com/jobs?lang=en"
+    request = DocumentRequest(
+        source_type=SourceType.EMPLOYER,
+        filename="jobs.html",
+        format=DocumentFormat.HTML,
+        content=b"<html><body>Hello</body></html>",
+        source_url=url,
+    )
+    assert request.as_dict()["source_url"] == url
+    document = DocumentInput(
+        document_id=DOC_ID,
+        source_type=request.source_type,
+        filename=request.filename,
+        format=request.format,
+        content=request.content,
+        source_url=request.source_url,
+    )
+    assert document.as_dict()["source_url"] == url
+    chunk = Chunk(
+        document_id=DOC_ID,
+        source_type=SourceType.EMPLOYER,
+        chunk_index=0,
+        text="Hello",
+        source_blocks=(BLOCK_ID,),
+        source_url=url,
+    )
+    assert chunk.as_dict()["source_url"] == url
+    assert chunk.to_metadata(ParserIdentity("test-parser", "1.0.0")).as_dict()[
+        "source_url"
+    ] == url
+    with pytest.raises(ValueError, match="source_url"):
+        ChunkMetadata(  # type: ignore[call-arg]
+            chunk_id=chunk.chunk_id,
+            document_id=DOC_ID,
+            source_type="employer",
+            chunk_index=0,
+            section="",
+            page_start=0,
+            page_end=0,
+            source_blocks=BLOCK_ID,
+            content_sha256=chunk.content_sha256,
+            parser_name="test-parser",
+            parser_version="1.0.0",
+            source_url="http://admin:secret@example.com/",
+        )
+
+
+def test_cv_documents_reject_non_none_source_url() -> None:
+    """CV provenance never accepts a web source URL at any schema boundary."""
+    url = "https://careers.example.com/jobs"
+    with pytest.raises(ValueError, match="source_url"):
+        DocumentRequest(
+            source_type=SourceType.CV,
+            filename="cv.pdf",
+            format=DocumentFormat.PDF,
+            content=b"%PDF-1.7\ncontent",
+            source_url=url,
+        )
+    with pytest.raises(ValueError, match="source_url"):
+        DocumentInput(
+            document_id=DOC_ID,
+            source_type=SourceType.CV,
+            filename="cv.pdf",
+            format=DocumentFormat.PDF,
+            content=b"%PDF-1.7\ncontent",
+            source_url=url,
+        )
+    # CV requests with no source URL remain valid.
+    assert DocumentRequest(
+        source_type=SourceType.CV,
+        filename="cv.pdf",
+        format=DocumentFormat.PDF,
+        content=b"%PDF-1.7\ncontent",
+    ).source_url is None
+
+
+def test_chunk_metadata_empty_sentinel_round_trip() -> None:
+    """ChunkMetadata.as_dict() can be reconstructed safely for both None and URLs."""
+    parser = ParserIdentity("test-parser", "1.0.0")
+    chunk = Chunk(
+        document_id=DOC_ID,
+        source_type=SourceType.EMPLOYER,
+        chunk_index=0,
+        text="Hello",
+        source_blocks=(BLOCK_ID,),
+    )
+    empty_payload = chunk.to_metadata(parser).as_dict()
+    assert empty_payload["source_url"] == ""
+    reconstructed = ChunkMetadata(**empty_payload)
+    assert reconstructed.source_url is None
+    assert reconstructed.as_dict() == empty_payload
+
+    url = "https://careers.example.com/openings"
+    url_chunk = Chunk(
+        document_id=DOC_ID,
+        source_type=SourceType.EMPLOYER,
+        chunk_index=0,
+        text="Hello",
+        source_blocks=(BLOCK_ID,),
+        source_url=url,
+    )
+    url_payload = url_chunk.to_metadata(parser).as_dict()
+    assert ChunkMetadata(**url_payload).source_url == url
+
+    # Invalid non-empty source URLs are still rejected at ChunkMetadata.
+    with pytest.raises(ValueError, match="source_url"):
+        ChunkMetadata(**{**empty_payload, "source_url": "ftp://example.com/"})
+    with pytest.raises(ValueError, match="source_url"):
+        ChunkMetadata(**{**empty_payload, "source_url": "https://user:pw@example.com/"})
+
+
+def test_block_id_pattern_accepts_five_or_more_digits() -> None:
+    """Block IDs beyond 9,999 blocks remain deterministic and valid."""
+    from backend.schemas.ingestion import DocumentBlock
+
+    block = DocumentBlock(
+        block_id=f"{DOC_ID}:b10000",
+        index=10_000,
+        text="Later block.",
+        block_type=BlockType.PARAGRAPH,
+    )
+    assert block.block_id == f"{DOC_ID}:b10000"
+    assert block.block_id.startswith(f"{DOC_ID}:b")

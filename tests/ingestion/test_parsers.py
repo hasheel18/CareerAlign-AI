@@ -42,7 +42,7 @@ def _input(content: bytes, format: DocumentFormat) -> DocumentInput:
 
 
 def test_lazy_parser_registry() -> None:
-    assert PARSER_NAMES == ("pdf", "docx")
+    assert PARSER_NAMES == ("pdf", "docx", "html")
     for fmt in DocumentFormat:
         parser = build_parser(fmt)
         assert isinstance(parser, DocumentParser)
