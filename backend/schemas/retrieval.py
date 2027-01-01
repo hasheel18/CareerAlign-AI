@@ -569,6 +569,8 @@ class RetrievedEvidence:
             raise ValueError("chunk and metadata must align with each other and the corpus")
         if self.metadata.source_blocks != ",".join(self.chunk.source_blocks):
             raise ValueError("metadata source_blocks must align with chunk source_blocks")
+        if self.chunk.source_url != (self.metadata.source_url or None):
+            raise ValueError("source_url must align between chunk and metadata")
 
         # Recompute both the content digest and the deterministic chunk ID from
         # the actual chunk text so tampered payloads cannot pass validation.
@@ -617,8 +619,8 @@ class RetrievedEvidence:
 
     @property
     def source_reference(self) -> dict[str, Any]:
-        """Return document, block, section, page, and digest provenance."""
-        return {
+        """Return document, block, section, page, digest, and optional URL provenance."""
+        reference: dict[str, Any] = {
             "document_id": self.chunk.document_id,
             "source_blocks": list(self.chunk.source_blocks),
             "section": self.chunk.section,
@@ -626,6 +628,9 @@ class RetrievedEvidence:
             "page_end": self.chunk.page_end,
             "content_sha256": self.chunk.content_sha256,
         }
+        if self.chunk.source_url is not None:
+            reference["source_url"] = self.chunk.source_url
+        return reference
 
     def as_dict(self) -> dict[str, Any]:
         """Return a plain evidence record including chunk text."""
