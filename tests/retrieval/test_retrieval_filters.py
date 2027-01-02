@@ -44,8 +44,11 @@ def test_condition_validation_and_sanitized_dict() -> None:
         "value"
     ] == "cv"
 
+    assert MetadataCondition(FilterField.SOURCE_TYPE, SourceType.EMPLOYER.value).as_dict()[
+        "value"
+    ] == "employer"
     with pytest.raises(ValueError):
-        MetadataCondition(FilterField.SOURCE_TYPE, "employer")
+        MetadataCondition(FilterField.SOURCE_TYPE, "job_description")
     with pytest.raises(ValueError):
         MetadataCondition(FilterField.DOCUMENT_ID, "not-a-doc-id")
     with pytest.raises(ValueError):

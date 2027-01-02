@@ -13,31 +13,35 @@ from __future__ import annotations
 
 import hashlib
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
+from urllib.parse import urlsplit
 
 import numpy as np
 
 DOCUMENT_ID_PATTERN = re.compile(r"^doc-[0-9a-f]{32}$")
-BLOCK_ID_PATTERN = re.compile(r"^doc-[0-9a-f]{32}:b\d{4}$")
+BLOCK_ID_PATTERN = re.compile(r"^doc-[0-9a-f]{32}:b\d{4,}$")
 CHUNK_ID_PATTERN = re.compile(r"^chk-[0-9a-f]{16}$")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 SCHEMA_VERSION = 1
 
 MAX_SECTION_CHARS = 200
 MAX_TEXT_CHARS = 2_000_000
+MAX_SOURCE_URL_CHARS = 2_048
+_ALLOWED_SOURCE_URL_SCHEMES = frozenset({"http", "https"})
 
 
 class SourceType(str, Enum):
     """Origin classification of an ingested document.
 
-    Employer and job-description sources will be added when those pipelines are
-    implemented. They must never be labeled ``CV`` because employer information
-    is not evidence of candidate experience.
+    Employer information is never labeled ``CV`` because it is not evidence of
+    candidate experience. Job-description sources remain reserved.
     """
 
     CV = "cv"
+    EMPLOYER = "employer"
 
 
 class DocumentFormat(str, Enum):
@@ -45,6 +49,7 @@ class DocumentFormat(str, Enum):
 
     PDF = "pdf"
     DOCX = "docx"
+    HTML = "html"
 
 
 class BlockType(str, Enum):
@@ -110,6 +115,42 @@ def _require_optional_text(value: Any, label: str, max_length: int) -> str | Non
     return text
 
 
+def _validate_source_url(value: Any) -> str | None:
+    """Validate an optional public source URL without resolving or fetching it."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value or len(value) > MAX_SOURCE_URL_CHARS:
+        raise ValueError(f"source_url must be a non-empty string <= {MAX_SOURCE_URL_CHARS} characters")
+    if any(
+        ord(char) < 33
+        or ord(char) == 127
+        or unicodedata.category(char)[0] in {"C", "Z"}
+        for char in value
+    ):
+        raise ValueError("source_url must not contain control, format, or whitespace characters")
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        raise ValueError("source_url is invalid") from None
+    if parsed.scheme.lower() not in _ALLOWED_SOURCE_URL_SCHEMES:
+        raise ValueError("source_url must use http or https")
+    if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
+        raise ValueError("source_url must not contain credentials")
+    if parsed.fragment or "#" in value:
+        raise ValueError("source_url must not contain a fragment")
+    if not parsed.hostname:
+        raise ValueError("source_url must contain a hostname")
+    return value
+
+
+def _require_no_cv_source_url(
+    source_type: SourceType | str, source_url: str | None
+) -> None:
+    """CV evidence comes only from the original CV, never from a web URL."""
+    if source_type == SourceType.CV and source_url is not None:
+        raise ValueError("source_url is not allowed for CV documents")
+
+
 @dataclass(frozen=True)
 class DocumentRequest:
     """Caller-supplied upload request. Document identity is server-assigned."""
@@ -119,6 +160,7 @@ class DocumentRequest:
     format: DocumentFormat
     content: bytes
     candidate_id: str | None = None
+    source_url: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.source_type, SourceType):
@@ -136,6 +178,8 @@ class DocumentRequest:
         if self.candidate_id is not None:
             _require_str(self.candidate_id, "candidate_id", 128)
             _require_no_control_chars(self.candidate_id, "candidate_id")
+        _validate_source_url(self.source_url)
+        _require_no_cv_source_url(self.source_type, self.source_url)
 
     @property
     def source_sha256(self) -> str:
@@ -150,6 +194,7 @@ class DocumentRequest:
             "format": self.format.value,
             "byte_length": len(self.content),
             "source_sha256": self.source_sha256,
+            "source_url": self.source_url,
         }
 
 
@@ -168,6 +213,7 @@ class DocumentInput:
     format: DocumentFormat
     content: bytes
     source_sha256: str = field(default="")
+    source_url: str | None = None
 
     def __post_init__(self) -> None:
         if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
@@ -182,6 +228,8 @@ class DocumentInput:
         actual = hashlib.sha256(self.content).hexdigest()
         if self.source_sha256 and (not SHA256_PATTERN.fullmatch(self.source_sha256) or self.source_sha256 != actual):
             raise ValueError("source_sha256 does not match content")
+        _validate_source_url(self.source_url)
+        _require_no_cv_source_url(self.source_type, self.source_url)
         object.__setattr__(self, "source_sha256", actual)
 
     def as_dict(self) -> dict[str, Any]:
@@ -193,6 +241,7 @@ class DocumentInput:
             "format": self.format.value,
             "byte_length": len(self.content),
             "source_sha256": self.source_sha256,
+            "source_url": self.source_url,
         }
 
 
@@ -254,7 +303,7 @@ class DocumentBlock:
 
     def __post_init__(self) -> None:
         if not BLOCK_ID_PATTERN.fullmatch(self.block_id):
-            raise ValueError("block_id must match doc-<32 hex>:b<4 digits>")
+            raise ValueError("block_id must match doc-<32 hex>:b<4 or more digits>")
         _require_int(self.index, "index")
         _require_text(self.text, "text")
         if not isinstance(self.block_type, BlockType):
@@ -286,6 +335,7 @@ class ParsedDocument:
     parser: ParserIdentity
     blocks: tuple[DocumentBlock, ...]
     warnings: tuple[ParsingWarning, ...] = ()
+    source_url: str | None = None
 
     def __post_init__(self) -> None:
         if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
@@ -317,6 +367,8 @@ class ParsedDocument:
             raise ValueError("warnings must be a tuple")
         if any(not isinstance(warning, ParsingWarning) for warning in self.warnings):
             raise ValueError("every warning must be a ParsingWarning")
+        _validate_source_url(self.source_url)
+        _require_no_cv_source_url(self.source_type, self.source_url)
 
     def as_dict(self) -> dict[str, Any]:
         """Return a plain description of the parsed document."""
@@ -328,6 +380,7 @@ class ParsedDocument:
             "parser": self.parser.as_dict(),
             "block_count": len(self.blocks),
             "warnings": [warning.as_dict() for warning in self.warnings],
+            "source_url": self.source_url,
         }
 
 
@@ -350,6 +403,7 @@ class Chunk:
     page_end: int | None = None
     chunk_id: str = field(default="")
     content_sha256: str = field(default="")
+    source_url: str | None = None
 
     def __post_init__(self) -> None:
         if not DOCUMENT_ID_PATTERN.fullmatch(self.document_id):
@@ -384,6 +438,8 @@ class Chunk:
             self.text.encode("utf-8")
         ).hexdigest():
             raise ValueError("content_sha256 does not match text")
+        _validate_source_url(self.source_url)
+        _require_no_cv_source_url(self.source_type, self.source_url)
         object.__setattr__(self, "chunk_id", expected_id)
         object.__setattr__(
             self, "content_sha256", hashlib.sha256(self.text.encode("utf-8")).hexdigest()
@@ -404,6 +460,7 @@ class Chunk:
             parser_name=parser.name,
             parser_version=parser.library_version,
             schema_version=SCHEMA_VERSION,
+            source_url=self.source_url,
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -419,6 +476,7 @@ class Chunk:
             "page_start": self.page_start,
             "page_end": self.page_end,
             "content_sha256": self.content_sha256,
+            "source_url": self.source_url,
         }
 
 
@@ -443,6 +501,7 @@ class ChunkMetadata:
     parser_name: str
     parser_version: str
     schema_version: int = SCHEMA_VERSION
+    source_url: str | None = None
 
     def __post_init__(self) -> None:
         if not CHUNK_ID_PATTERN.fullmatch(self.chunk_id):
@@ -463,6 +522,12 @@ class ChunkMetadata:
         _require_str(self.parser_name, "parser_name", 100)
         _require_str(self.parser_version, "parser_version", 100)
         _require_int(self.schema_version, "schema_version", 1)
+        if self.source_url == "":
+            # as_dict() uses "" as the flat-payload sentinel for no source URL.
+            object.__setattr__(self, "source_url", None)
+        else:
+            _validate_source_url(self.source_url)
+        _require_no_cv_source_url(self.source_type, self.source_url)
 
     def as_dict(self) -> dict[str, str | int]:
         """Return a flat mapping of scalar values suitable for vector payloads."""
@@ -479,6 +544,7 @@ class ChunkMetadata:
             "parser_name": self.parser_name,
             "parser_version": self.parser_version,
             "schema_version": self.schema_version,
+            "source_url": self.source_url or "",
         }
 
 

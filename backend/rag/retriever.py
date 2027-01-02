@@ -32,7 +32,7 @@ from .errors import (
     RetrievalNotConfiguredError,
 )
 from .ports import ChunkResolver, ChunkVectorStore, EmbeddingProfileProvider
-from .scope import require_cv_scope
+from .scope import require_corpus_scope
 
 __all__ = ["ChunkRetriever"]
 
@@ -69,7 +69,7 @@ class ChunkRetriever:
             # Reject invalid or tampered scopes before compatibility checks,
             # embedding generation, or any store operation, and propagate the
             # validated binding unchanged.
-            bound_scope = require_cv_scope(query.scope)
+            bound_scope = require_corpus_scope(query.scope)
 
             # Complete descriptor validation must succeed before any embedding
             # or vector search occurs.

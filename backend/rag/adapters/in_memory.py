@@ -22,7 +22,6 @@ from backend.schemas.ingestion import (
     Chunk,
     ChunkMetadata,
     IndexingReceipt,
-    SourceType,
 )
 from backend.schemas.retrieval import (
     MAX_TOP_K,
@@ -43,7 +42,7 @@ from ..errors import (
     RetrievalFailedError,
 )
 from ..ports import ChunkResolver, ChunkVectorStore
-from ..scope import require_cv_scope
+from ..scope import require_corpus_scope
 from .base import ensure_deterministic_hits, translate_store_error
 
 NORM_TOLERANCE = 1e-6
@@ -62,8 +61,9 @@ class _StoredRecord:
 
 
 def _require_scope(scope: Any) -> tuple[CorpusScope, str]:
-    key = require_cv_scope(scope)
-    return (key.corpus, key.candidate_scope)
+    key = require_corpus_scope(scope)
+    token = key.candidate_scope if key.corpus is CorpusScope.CV else key.employer_scope
+    return (key.corpus, token or "")
 
 
 def _require_top_k(top_k: Any) -> int:
@@ -199,7 +199,7 @@ class InMemoryChunkVectorStore:
                     or chunk.chunk_index != position
                     or meta.chunk_index != position
                     or chunk.source_type.value != meta.source_type
-                    or meta.source_type != SourceType.CV.value
+                    or meta.source_type != key[0].value
                     or meta.source_blocks != ",".join(chunk.source_blocks)
                 ):
                     raise EvidenceIntegrityError()

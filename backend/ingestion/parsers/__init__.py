@@ -12,7 +12,7 @@ from backend.schemas.ingestion import DocumentFormat
 
 from ..ports import DocumentParser
 
-PARSER_NAMES: tuple[str, ...] = ("pdf", "docx")
+PARSER_NAMES: tuple[str, ...] = ("pdf", "docx", "html")
 
 __all__ = ["PARSER_NAMES", "build_parser"]
 
@@ -29,9 +29,16 @@ def _build_docx_parser() -> DocumentParser:
     return DocxParser()
 
 
+def _build_html_parser() -> DocumentParser:
+    from .html import HtmlParser
+
+    return HtmlParser()
+
+
 _FACTORIES: dict[DocumentFormat, Callable[[], DocumentParser]] = {
     DocumentFormat.PDF: _build_pdf_parser,
     DocumentFormat.DOCX: _build_docx_parser,
+    DocumentFormat.HTML: _build_html_parser,
 }
 
 

@@ -72,24 +72,22 @@ def test_corpus_namespace_requires_opaque_server_owned_scope_for_cv() -> None:
 
 
 def test_reserved_corpora_are_distinct_and_have_no_evidence_pipeline() -> None:
-    reserved = (
-        CorpusNamespace(CorpusScope.EMPLOYER),
-        CorpusNamespace(CorpusScope.JOB_DESCRIPTION),
-    )
+    reserved = (CorpusNamespace(CorpusScope.JOB_DESCRIPTION),)
     for namespace in reserved:
         assert namespace.is_implemented is False
         assert namespace.candidate_scope is None
+        assert namespace.employer_scope is None
         with pytest.raises(ValueError, match="reserved"):
             make_query(scope=namespace)
         with pytest.raises(ValueError, match="reserved"):
             make_evidence(corpus=namespace.corpus)
         with pytest.raises(ValueError, match="reserved"):
             make_result(scope=namespace)
-    assert len({item.corpus.value for item in reserved} | {CorpusScope.CV.value}) == 3
+    assert len({item.corpus.value for item in reserved} | {CorpusScope.CV.value, CorpusScope.EMPLOYER.value}) == 3
 
-    for namespace in reserved:
+    for corpus in (*(namespace.corpus for namespace in reserved), CorpusScope.EMPLOYER):
         with pytest.raises(ValueError, match="candidate_scope"):
-            CorpusNamespace(namespace.corpus, CANDIDATE_SCOPE)
+            CorpusNamespace(corpus, CANDIDATE_SCOPE)
 
 
 def test_retrieval_query_validation_and_redaction() -> None:
@@ -227,8 +225,8 @@ def test_evidence_rejects_misalignment_and_invalid_provenance() -> None:
         make_evidence(chunk=make_chunk(), metadata=replace(metadata, chunk_index=1))
     with pytest.raises(ValueError, match="align"):
         make_evidence(chunk=make_chunk(), metadata=replace(metadata, document_id=OTHER_DOC_ID))
-    # Unsupported source types are rejected by the Phase 6 ChunkMetadata contract.
-    with pytest.raises(ValueError, match="source_type"):
+    # Employer source_type is valid metadata but cannot be attached to CV evidence.
+    with pytest.raises(ValueError, match="align"):
         make_evidence(chunk=make_chunk(), metadata=replace(metadata, source_type="employer"))
     with pytest.raises(ValueError, match="source_blocks"):
         make_evidence(chunk=chunk, metadata=make_metadata(chunk, source_blocks=OTHER_BLOCK_ID))
